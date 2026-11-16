@@ -1,0 +1,38 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace QMS_System.Models
+{
+    public enum CounterStatus
+    {
+        Inactive = 0,
+        Active = 1
+    }
+
+    public class Counter
+    {
+        [Required(ErrorMessage = "Mã quầy không được để trống")]
+        [StringLength(50)]
+        [RegularExpression(@"^[A-Za-z0-9_-]+$", ErrorMessage = "Mã chỉ gồm chữ, số, gạch ngang, gạch dưới")]
+        public string Code { get; set; } = default!;   // PK
+
+        [Required]
+        [StringLength(50)]
+        public string UnitCode { get; set; } = default!;
+        public Unit Unit { get; set; } = default!;
+
+        [Required(ErrorMessage = "Tên quầy không được để trống")]
+        [StringLength(100)]
+        public string Name { get; set; } = default!;
+
+        [StringLength(500)]
+        public string? Description { get; set; }
+
+        public CounterStatus Status { get; set; } = CounterStatus.Active;
+
+        public ICollection<Service> Services { get; set; } = new List<Service>();
+        public ICollection<Device> Devices { get; set; } = new List<Device>();
+        public ICollection<CounterSession> Sessions { get; set; } = new List<CounterSession>();
+        public ICollection<TicketHandling> TicketHandlings { get; set; } = new List<TicketHandling>();
+
+    }
+}

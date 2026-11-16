@@ -1,0 +1,305 @@
+﻿using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+
+namespace QMS_System.Models
+{
+    public class MyDBContext : DbContext
+    {
+        public MyDBContext(DbContextOptions<MyDBContext> options) : base(options) { }
+
+        public DbSet<Unit> Units => Set<Unit>();
+        public DbSet<News> News => Set<News>();
+        public DbSet<Account> Accounts => Set<Account>();
+        public DbSet<Role> Roles => Set<Role>();
+        public DbSet<Device> Devices => Set<Device>();
+        public DbSet<Service> Services => Set<Service>();
+        public DbSet<Counter> Counters => Set<Counter>();
+        public DbSet<CounterSession> CounterSessions => Set<CounterSession>();
+        public DbSet<Ticket> Tickets => Set<Ticket>();
+        public DbSet<Booking> Bookings => Set<Booking>();
+        public DbSet<Customer> Customers => Set<Customer>();
+        public DbSet<TicketFeedback> TicketFeedbacks => Set<TicketFeedback>();
+        public DbSet<Notification> Notifications => Set<Notification>();
+
+
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Unit>(b =>
+            {
+                b.HasKey(x => x.Code);                      
+
+                b.HasIndex(x => x.Email).IsUnique();
+
+                b.HasIndex(x => x.Phone).IsUnique();
+
+                b.Property(x => x.Status).HasConversion<int>();
+
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            });
+
+            modelBuilder.Entity<Account>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasIndex(x => x.UserName).IsUnique();
+                b.HasIndex(x => x.Email).IsUnique();
+                b.HasIndex(x => x.Phone).IsUnique();
+
+                b.Property(x => x.Avatar).HasColumnType("bytea");
+
+                b.HasOne(x => x.Unit)
+                 .WithMany(u => u.Accounts)
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.Role)
+                .WithMany(r => r.Accounts)
+                .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+                b.Property(x => x.Status).HasConversion<int>();
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            });
+
+            modelBuilder.Entity<News>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.Property(x => x.Attachments).HasColumnType("bytea[]");
+
+                b.HasOne(x => x.Unit)
+                 .WithMany(u => u.News)
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.PostedByAccount)
+                 .WithMany(a => a.News)
+                 .HasForeignKey(x => x.PostedByAccountId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasIndex(x => new { x.UnitCode, x.Status, x.PublishedAt });
+
+                b.Property(x => x.Status).HasConversion<int>();
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            });
+
+            modelBuilder.Entity<Role>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasIndex(x => x.Name).IsUnique();
+
+                b.Property(x => x.ListPermission).HasColumnType("varchar(10)[]");
+            });
+
+            modelBuilder.Entity<Device>(b =>
+            {
+                b.HasKey(x => x.Code);
+
+                b.HasOne(x => x.Unit)
+                 .WithMany(u => u.Devices)
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasMany(x => x.Counters)
+                 .WithMany(c => c.Devices)
+                 .UsingEntity(j => j.ToTable("DeviceCounter"));
+
+                b.HasMany(x => x.Services)
+                 .WithMany(s => s.Devices)
+                 .UsingEntity(j => j.ToTable("DeviceService"));
+
+                b.Property(x => x.Type).HasConversion<int>();
+                b.Property(x => x.Status).HasConversion<int>();
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+
+                b.ToTable(t => t.HasCheckConstraint("CK_Device_Type", "\"Type\" IN (0, 1, 2, 3)"));
+            });
+
+            modelBuilder.Entity<Counter>(b =>
+            {
+                b.HasKey(x => x.Code);
+
+                b.HasOne(x => x.Unit)
+                 .WithMany(u => u.Counters)
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasMany(x => x.Services)
+                 .WithMany(s => s.Counters)
+                 .UsingEntity(j => j.ToTable("CounterService"));
+
+                b.Property(x => x.Status).HasConversion<int>();
+            });
+
+            modelBuilder.Entity<Service>(b =>
+            {
+                b.HasKey(x => x.Code);
+
+                b.HasOne(x => x.Unit)
+                 .WithMany(u => u.Services)
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.Property(x => x.Image).HasColumnType("bytea");
+                b.Property(x => x.CounterAssignmentMode).HasConversion<int>();
+                b.Property(x => x.Status).HasConversion<int>();
+            });
+           
+            modelBuilder.Entity<CounterSession>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasOne(x => x.Account)
+                 .WithMany(a => a.CounterSessions)
+                 .HasForeignKey(x => x.AccountId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.Counter)
+                 .WithMany(c => c.Sessions)
+                 .HasForeignKey(x => x.CounterCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                // Mỗi quầy tối đa 1 session đang mở
+                b.HasIndex(x => x.CounterCode)
+                 .IsUnique()
+                 .HasFilter("\"EndedAt\" IS NULL");
+
+                // Mỗi account tối đa 1 session đang mở
+                b.HasIndex(x => x.AccountId)
+                 .IsUnique()
+                 .HasFilter("\"EndedAt\" IS NULL");
+
+                b.Property(x => x.StartedAt).HasDefaultValueSql("now()");
+            });
+
+            modelBuilder.Entity<Ticket>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                // Số thứ tự duy nhất theo dịch vụ trong ngày: xử lý ở code hoặc thêm cột ngày cấp
+
+                b.HasIndex(x => new { x.ServiceCode, x.Status, x.IssuedAt });
+
+                // 1 booking tối đa 1 ticket
+                b.HasIndex(x => x.BookingId)
+                 .IsUnique()
+                 .HasFilter("\"BookingId\" IS NOT NULL");
+
+                b.Property(x => x.Status).HasConversion<int>();
+                b.Property(x => x.IssuedAt).HasDefaultValueSql("now()");
+
+                b.HasOne(x => x.Service)
+                 .WithMany(s => s.Tickets)
+                 .HasForeignKey(x => x.ServiceCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.Booking)
+                 .WithOne(bk => bk.Ticket)
+                 .HasForeignKey<Ticket>(x => x.BookingId)
+                 .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<Booking>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasIndex(x => x.QrCode).IsUnique();
+                b.HasIndex(x => new { x.ServiceCode, x.SlotStartAt });
+
+                b.Property(x => x.Status).HasConversion<int>();
+
+                b.HasOne(x => x.Customer)
+                 .WithMany(c => c.Bookings)
+                 .HasForeignKey(x => x.CustomerId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.Service)
+                 .WithMany(s => s.Bookings)
+                 .HasForeignKey(x => x.ServiceCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<TicketHandling>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.Property(x => x.Status).HasConversion<int>();
+
+                // Mỗi ticket tối đa 1 handling đang mở
+                b.HasIndex(x => x.TicketId)
+                 .IsUnique()
+                 .HasFilter("\"EndedAt\" IS NULL");
+
+                b.HasIndex(x => new { x.CounterCode, x.EndedAt });
+
+                b.HasOne(x => x.Ticket)
+                 .WithMany(t => t.TicketHandlings)
+                 .HasForeignKey(x => x.TicketId)
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne(x => x.Counter)
+                 .WithMany(c => c.TicketHandlings)
+                 .HasForeignKey(x => x.CounterCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.CounterSession)
+                 .WithMany(s => s.TicketHandlings)
+                 .HasForeignKey(x => x.CounterSessionId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.TransferredFromHandling)
+                 .WithMany()
+                 .HasForeignKey(x => x.TransferredFromHandlingId)
+                 .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<Customer>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasIndex(x => x.CCCD).IsUnique();
+                b.HasIndex(x => x.Email).IsUnique();
+
+                b.Property(x => x.Status).HasConversion<int>();
+            });
+
+            modelBuilder.Entity<TicketFeedback>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                // Mỗi lần xử lý tối đa 1 đánh giá
+                b.HasIndex(x => x.TicketHandlingId).IsUnique();
+
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+
+                b.HasOne(x => x.TicketHandling)
+                 .WithOne(h => h.Feedback)
+                 .HasForeignKey<TicketFeedback>(x => x.TicketHandlingId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Notification>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasIndex(x => new { x.CustomerId, x.ReadAt, x.CreatedAt });
+
+                b.Property(x => x.Channel).HasConversion<int>();
+                b.Property(x => x.Status).HasConversion<int>();
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+
+                b.HasOne(x => x.Customer)
+                 .WithMany(c => c.Notifications)
+                 .HasForeignKey(x => x.CustomerId)
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne(x => x.CreatedByAccount)
+                 .WithMany(a => a.CreatedNotifications)
+                 .HasForeignKey(x => x.CreatedByAccountId)
+                 .OnDelete(DeleteBehavior.SetNull);
+            });
+        }
+    }
+}
