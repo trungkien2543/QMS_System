@@ -16,6 +16,10 @@ namespace QMS_System.Models
         [StringLength(100)]
         public string Name { get; set; } = default!;
 
+        [Required]
+        [StringLength(255)]
+        public string PasswordHash { get; set; } = default!;
+
         [StringLength(12, MinimumLength = 9)]
         [RegularExpression(@"^\d{9}$|^\d{12}$", ErrorMessage = "CCCD/CMND phải gồm 9 hoặc 12 chữ số")]
         public string? CCCD { get; set; }
