@@ -1,0 +1,50 @@
+﻿using System.ComponentModel;
+using System.Reflection;
+using QMS_System.ViewModels.Role;
+
+namespace QMS_System.Constants
+{
+    // Danh sách quyền cố định của hệ thống.
+    // Thêm quyền: khai báo const + [Description] tên hiển thị. Thêm module: thêm nested class có [Description].
+    // Quy ước mã: số trước dấu chấm = module, số sau = hành động. Luôn lưu dạng string ("1.10" khác "1.1").
+    public static class Permissions
+    {
+        [Description("Vai trò")] // Module 1
+        public static class Role
+        {
+            [Description("Xem vai trò")] public const string View = "1.1";
+            [Description("Thêm vai trò")] public const string Create = "1.2";
+            [Description("Sửa vai trò")] public const string Update = "1.3";
+            [Description("Xóa vai trò")] public const string Delete = "1.4";
+        }
+
+        [Description("Tài khoản")] // Module 2
+        public static class Account
+        {
+            [Description("Xem tài khoản")] public const string View = "2.1";
+            [Description("Thêm tài khoản")] public const string Create = "2.2";
+            [Description("Sửa tài khoản")] public const string Update = "2.3";
+            [Description("Xóa tài khoản")] public const string Delete = "2.4";
+        }
+
+        // Tự gom các hằng số string trong nested class, lấy tên từ [Description]
+        private static readonly PermissionItem[] _all = typeof(Permissions)
+            .GetNestedTypes()
+            .SelectMany(t => t
+                .GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+                .Select(f => new PermissionItem
+                {
+                    Code = (string)f.GetRawConstantValue()!,
+                    Name = f.GetCustomAttribute<DescriptionAttribute>()?.Description ?? f.Name,
+                    Module = t.GetCustomAttribute<DescriptionAttribute>()?.Description ?? t.Name
+                }))
+            .ToArray();
+
+        private static readonly HashSet<string> _codes = _all.Select(p => p.Code).ToHashSet();
+
+        public static IReadOnlyList<PermissionItem> All => _all;
+
+        public static bool IsValid(string code) => _codes.Contains(code);
+    }
+}
