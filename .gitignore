@@ -363,3 +363,6 @@ MigrationBackup/
 FodyWeavers.xsd
 
 QMS_System/QMS_Voice/
+
+appsettings.json
+appsettings.*.json

@@ -10,7 +10,7 @@ namespace QMS_System.Constants
     public static class Permissions
     {
         [Description("Vai trò")] // Module 1
-        public static class Role
+        public static class RolePermission
         {
             [Description("Xem vai trò")] public const string View = "1.1";
             [Description("Thêm vai trò")] public const string Create = "1.2";
@@ -19,7 +19,7 @@ namespace QMS_System.Constants
         }
 
         [Description("Tài khoản")] // Module 2
-        public static class Account
+        public static class AccountPermission
         {
             [Description("Xem tài khoản")] public const string View = "2.1";
             [Description("Thêm tài khoản")] public const string Create = "2.2";
