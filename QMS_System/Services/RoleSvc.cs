@@ -1,7 +1,9 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Npgsql;
+using QMS_System.Authorization;
 using QMS_System.Constants;
 using QMS_System.Exceptions;
 using QMS_System.Models;
@@ -14,13 +16,15 @@ namespace QMS_System.Services
     {
         private readonly MyDBContext _db;
         private readonly IMapper _mapper;
-        private const string _uqRoleName = "IX_Roles_Name"; 
+        private const string _uqRoleName = "IX_Roles_Name";
+        private readonly IMemoryCache _cache;
 
 
-        public RoleSvc(MyDBContext db, IMapper mapper)
+        public RoleSvc(MyDBContext db, IMapper mapper, IMemoryCache cache)
         {
             _db = db;
             _mapper = mapper;
+            _cache = cache;
         }
 
         public async Task<List<RoleListItem>> GetAllAsync()
@@ -78,6 +82,9 @@ namespace QMS_System.Services
                 throw new ConflictException("Tên vai trò đã tồn tại");
             }
 
+            // Quyền của vai trò đã đổi -> bỏ cache để lần kiểm tra quyền sau đọc lại từ DB
+            _cache.Remove(PermissionCache.Key(id));
+
             // Đọc lại để trả đủ cả danh sách account đang dùng role
             return await GetByIdAsync(id);
         }
@@ -96,6 +103,10 @@ namespace QMS_System.Services
 
             _db.Roles.Remove(item.Role);
             await _db.SaveChangesAsync();
+
+            // Quyền của vai trò đã đổi -> bỏ cache để lần kiểm tra quyền sau đọc lại từ DB
+            _cache.Remove(PermissionCache.Key(id));
+
         }
         private static void ValidatePermissions(IEnumerable<string> permissions)
         {

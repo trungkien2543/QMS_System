@@ -42,6 +42,61 @@ namespace QMS_System.Services
             return Send(account.Email, "Thông tin tài khoản hệ thống QMS", body);
         }
 
+        public bool SendPasswordResetLink(Account account, string resetLink)
+        {
+            var fullName = WebUtility.HtmlEncode(account.FullName);
+            var safeLink = WebUtility.HtmlEncode(resetLink);
+
+            var body = $"""
+                <p>Xin chào <b>{fullName}</b>,</p>
+
+                <p>
+                    Chúng tôi nhận được yêu cầu đặt lại mật khẩu
+                    cho tài khoản QMS của bạn.
+                </p>
+
+                <p>
+                    Vui lòng nhấn vào liên kết bên dưới để đặt lại mật khẩu:
+                </p>
+
+                <p>
+                    <a href="{safeLink}"
+                       style="display:inline-block;
+                              padding:12px 20px;
+                              background-color:#0d6efd;
+                              color:#ffffff;
+                              text-decoration:none;
+                              border-radius:6px;">
+                        Đặt lại mật khẩu
+                    </a>
+                </p>
+
+                <p>
+                    Nếu không thể nhấn nút, bạn có thể sao chép liên kết sau:
+                </p>
+
+                <p>{safeLink}</p>
+
+                <p>
+                    Liên kết này chỉ có hiệu lực trong thời gian quy định.
+                    Sau khi hết hạn, bạn cần gửi lại yêu cầu đặt lại mật khẩu.
+                </p>
+
+                <p>
+                    Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email.
+                    Mật khẩu hiện tại của bạn vẫn được giữ nguyên.
+                </p>
+
+                <p>Trân trọng,<br/>Đội ngũ QMS</p>
+                """;
+
+            return Send(
+                account.Email,
+                "Yêu cầu đặt lại mật khẩu QMS",
+                body
+            );
+        }
+
         // Gửi mail chung: đọc cấu hình SMTP từ appsettings rồi gọi SendMailHepler
         private bool Send(string to, string subject, string content)
         {

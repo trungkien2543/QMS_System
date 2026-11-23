@@ -6,5 +6,8 @@ namespace QMS_System.Services.Interfaces
     {
         // Gửi thông tin đăng nhập cho tài khoản vừa tạo. Trả về false nếu gửi thất bại (đã ghi log), không ném exception
         bool SendAccountCreated(Account account, string password);
+
+        bool SendPasswordResetLink(Account account, string resetLink);
+
     }
 }

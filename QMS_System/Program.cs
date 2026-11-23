@@ -7,6 +7,12 @@ using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels;
 using System.Text.Json;
 using QMS_System.Handlers;
+using SendEmail.Helpers;
+using QMS_System.ViewModels.Auth;
+using Microsoft.AspNetCore.Authorization;
+using QMS_System.Authorization;
+using QMS_System.Constants;
+using QMS_System.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,12 +25,36 @@ IConfiguration configuration = new ConfigurationBuilder()
 // Add services to the container.
 builder.Services.AddDbContext<MyDBContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddMemoryCache();
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+// Handler
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+
+// Auto Mapper
 builder.Services.AddAutoMapper(cfg => { }, typeof(Program).Assembly); 
+
+// Services
 builder.Services.AddScoped<CallSoundSvc>();
 builder.Services.AddScoped<IRoleSvc, RoleSvc>();
+builder.Services.AddScoped<IAccountSvc, AccountSvc>();
+builder.Services.AddScoped<IMailSvc, MailSvc>();
 
+builder.Services.AddAuthorization(options =>
+{
+    // Mỗi quyền trong Permissions là một policy, tên policy chính là mã quyền ("2.1", "2.4"...)
+    foreach (var permission in Permissions.All)
+    {
+        options.AddPolicy(
+            permission.Code,
+            p => p.AddRequirements(new PermissionRequirement(permission.Code)));
+    }
+});
+
+// Helper
+builder.Services.AddSingleton<SendMailHepler>();
+// Get Configuration Variable
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 
 builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
 {
@@ -46,11 +76,22 @@ builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
         return new BadRequestObjectResult(response);
     };
 });
+
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider
+        .GetRequiredService<MyDBContext>();
+
+    await DbSeeder.SeedGlobalUnitAsync(context);
+    await DbSeeder.SeedAdminAsync(context);
+}
+
 
 app.UseExceptionHandler();
 
