@@ -10,7 +10,8 @@ namespace QMS_System.Mappers
         {
             // ===== Entity -> ViewModel =====
             // RoleName tự lấy từ Role.Name (flattening)
-            CreateMap<Account, AccountProfile>();
+            CreateMap<Account, ProfileInfo>()
+                .ForMember(d => d.AvatarUrl, o => o.Ignore());
             CreateMap<Account, AccountInfo>();
 
             // ===== ViewModel -> Entity =====

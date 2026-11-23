@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using QMS_System.Constants;
 using QMS_System.Models;
 
 namespace QMS_System.Data
@@ -29,8 +30,8 @@ namespace QMS_System.Data
 
         public static async Task SeedAdminAsync(MyDBContext context)
         {
-            if (await context.Accounts.AnyAsync(a => a.UserName == "admin"))
-                return;
+            // Toàn bộ mã quyền đang khai báo trong Permissions
+            var allPermissions = Permissions.All.Select(p => p.Code).ToList();
 
             var role = await context.Roles
                 .FirstOrDefaultAsync(r => r.Name == "Admin");
@@ -40,19 +41,33 @@ namespace QMS_System.Data
                 role = new Role
                 {
                     Name = "Admin",
-                    Description = "Quản trị hệ thống"
+                    Description = "Quản trị hệ thống",
+                    ListPermission = allPermissions
                 };
 
                 context.Roles.Add(role);
-                await context.SaveChangesAsync();
             }
+            else if (!role.ListPermission.OrderBy(p => p).SequenceEqual(allPermissions.OrderBy(p => p)))
+            {
+                // Role Admin đã có từ trước (hoặc vừa thêm quyền mới vào Permissions):
+                // đồng bộ lại để admin luôn có đủ quyền
+                role.ListPermission = allPermissions;
+            }
+
+            await context.SaveChangesAsync();
+
+            if (await context.Accounts.AnyAsync(a => a.UserName == "admin"))
+                return;
 
             var admin = new Account
             {
                 UserName = "admin",
                 FullName = "System Administrator",
+                Email = "admin@example.com", // TODO: đổi sang email thật
                 UnitCode = "GLOBAL",
-                RoleId = role.Id
+                RoleId = role.Id,
+                Status = AccountStatus.Active,
+                CreatedAt = DateTimeOffset.UtcNow
             };
 
             admin.PasswordHash = new PasswordHasher<Account>()

@@ -13,6 +13,9 @@ using Microsoft.AspNetCore.Authorization;
 using QMS_System.Authorization;
 using QMS_System.Constants;
 using QMS_System.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +42,7 @@ builder.Services.AddScoped<CallSoundSvc>();
 builder.Services.AddScoped<IRoleSvc, RoleSvc>();
 builder.Services.AddScoped<IAccountSvc, AccountSvc>();
 builder.Services.AddScoped<IMailSvc, MailSvc>();
+builder.Services.AddScoped<IAuthSvc, AuthSvc>();
 
 builder.Services.AddAuthorization(options =>
 {
@@ -53,6 +57,44 @@ builder.Services.AddAuthorization(options =>
 
 // Helper
 builder.Services.AddSingleton<SendMailHepler>();
+
+// Authenticate
+var jwt = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()!;
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwt.Issuer,
+            ValidAudience = jwt.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            ClockSkew = TimeSpan.Zero
+        };
+
+        // Trả 401/403 cùng định dạng ApiResponse
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await context.Response.WriteAsJsonAsync(
+                    ApiResponse<object>.Error(401, "Chưa đăng nhập hoặc token không hợp lệ"));
+            },
+            OnForbidden = async context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsJsonAsync(
+                    ApiResponse<object>.Error(403, "Bạn không có quyền thực hiện thao tác này"));
+            }
+        };
+    });
 // Get Configuration Variable
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 
@@ -83,6 +125,7 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider
@@ -105,6 +148,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

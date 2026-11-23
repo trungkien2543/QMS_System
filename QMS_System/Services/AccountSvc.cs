@@ -12,6 +12,9 @@ using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.Account;
 using QMS_System.Models;
 using QMS_System.Exceptions;
+using Microsoft.Extensions.Caching.Memory;
+using QMS_System.Authorization;
+using Npgsql;
 
 namespace QMS_System.Services
 {
@@ -21,30 +24,48 @@ namespace QMS_System.Services
         private readonly IMapper _mapper;
         private readonly IMailSvc _mailSvc;
         private readonly PasswordHasher<Account> _passwordHasher = new();
+        private readonly IMemoryCache _cache;
 
         private const int _maxAvatarBytes = 30 * 1024 * 1024; // 30 MB
 
-        public AccountSvc(MyDBContext context, IMapper mapper, IMailSvc mailSvc)
+        private const string _uqAccountEmail = "IX_Accounts_Email";
+
+        public AccountSvc(MyDBContext context, IMapper mapper, IMailSvc mailSvc, IMemoryCache cache)
         {
             _context = context;
             _mapper = mapper;
             _mailSvc = mailSvc;
+            _cache = cache;
         }
 
         // ================= Tự phục vụ =================
 
-        public async Task<AccountProfile> GetProfileAsync(int accountId)
+        public async Task<ProfileInfo> GetProfileAsync(int accountId)
         {
             var profile = await _context.Accounts
                 .AsNoTracking()
                 .Where(a => a.Id == accountId)
-                .ProjectTo<AccountProfile>(_mapper.ConfigurationProvider)
+                .ProjectTo<ProfileInfo>(_mapper.ConfigurationProvider)
+                .FirstOrDefaultAsync()
+                ?? throw new NotFoundException("Không tìm thấy tài khoản");
+
+            // Avatar là byte[] nên không map trong SQL được: đọc riêng rồi đổi sang base64
+            byte[]? avatarStream = await _context.Accounts
+                .AsNoTracking()
+                .Where(a => a.Id == accountId)
+                .Select(a => a.Avatar)
                 .FirstOrDefaultAsync();
 
-            return profile ?? throw new NotFoundException("Không tìm thấy tài khoản");
+            if (avatarStream != null)
+            {
+                string base64 = Convert.ToBase64String(avatarStream);
+                profile.AvatarUrl = $"data:image/jpeg;base64,{base64}";
+            }
+
+            return profile;
         }
 
-        public async Task<AccountProfile> UpdateProfileAsync(int accountId, ProfileUpdate model)
+        public async Task<ProfileInfo> UpdateProfileAsync(int accountId, ProfileUpdate model)
         {
             var account = await GetAccountAsync(accountId);
 
@@ -107,7 +128,15 @@ namespace QMS_System.Services
             );
 
             _context.Accounts.Add(account);
-            await _context.SaveChangesAsync();
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (IsEmailUniqueViolation(ex))
+            {
+                throw new ConflictException("Email đã tồn tại");
+            }
 
             var info = await GetInfoAsync(account.Id);
 
@@ -142,6 +171,9 @@ namespace QMS_System.Services
 
             await _context.SaveChangesAsync();
 
+            // Có thể đã đổi role -> bỏ cache để lần kiểm tra quyền sau đọc lại
+            _cache.Remove(PermissionCache.AccountRoleKey(id));
+
             return await GetInfoAsync(id);
         }
 
@@ -163,6 +195,9 @@ namespace QMS_System.Services
 
             _context.Accounts.Remove(account);
             await _context.SaveChangesAsync();
+
+            // Có thể đã đổi role -> bỏ cache để lần kiểm tra quyền sau đọc lại
+            _cache.Remove(PermissionCache.AccountRoleKey(id));
         }
 
         // ================= Helper =================
@@ -240,5 +275,10 @@ namespace QMS_System.Services
             ValidateAvatar(bytes);
             return bytes;
         }
+
+        private static bool IsEmailUniqueViolation(DbUpdateException ex)
+                => ex.InnerException is PostgresException pg
+                && pg.SqlState == PostgresErrorCodes.UniqueViolation
+                && pg.ConstraintName == _uqAccountEmail;
     }
 }

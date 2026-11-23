@@ -5,8 +5,8 @@ namespace QMS_System.Services.Interfaces
     public interface IAccountSvc
     {
         // ===== Tự phục vụ: user thao tác trên chính tài khoản của mình =====
-        Task<AccountProfile> GetProfileAsync(int accountId);
-        Task<AccountProfile> UpdateProfileAsync(int accountId, ProfileUpdate model);
+        Task<ProfileInfo> GetProfileAsync(int accountId);
+        Task<ProfileInfo> UpdateProfileAsync(int accountId, ProfileUpdate model);
         Task ChangePasswordAsync(int accountId, ChangePassword model);
 
         // ===== Quản trị: user có quyền thao tác trên tài khoản bất kỳ =====

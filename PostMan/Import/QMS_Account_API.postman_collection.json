@@ -2,11 +2,11 @@
   "info": {
     "name": "QMS_System - Account API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chỉ dùng 2 biến môi trường: baseUrl và accessToken (accessToken được set sau khi đăng nhập thành công). Chạy theo thứ tự thư mục 1 -> 8."
+    "description": "Chỉ dùng 2 biến môi trường: baseUrl và accessToken. Chạy request đăng nhập ở collection QMS_Auth_API trước để accessToken được lưu vào Environment, sau đó chạy lần lượt thư mục 1 -> 8."
   },
   "item": [
     {
-      "name": "1. GET /profile",
+      "name": "1. Xem hồ sơ cá nhân",
       "item": [
         {
           "name": "[200] Lấy profile thành công",
@@ -85,7 +85,7 @@
       ]
     },
     {
-      "name": "2. PUT /profile",
+      "name": "2. Cập nhật hồ sơ cá nhân",
       "item": [
         {
           "name": "[200] Cập nhật không gửi ảnh (giữ ảnh cũ)",
@@ -442,7 +442,7 @@
       ]
     },
     {
-      "name": "3. PUT /change-password",
+      "name": "3. Đổi mật khẩu",
       "item": [
         {
           "name": "[200] Đổi mật khẩu thành công",
@@ -489,7 +489,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oldPassword\": \"12345678\",\n  \"newPassword\": \"NewPass@123\"\n}",
+              "raw": "{\n  \"oldPassword\": \"Admin@123\",\n  \"newPassword\": \"NewPass@123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -543,7 +543,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oldPassword\": \"NewPass@123\",\n  \"newPassword\": \"12345678\"\n}",
+              "raw": "{\n  \"oldPassword\": \"NewPass@123\",\n  \"newPassword\": \"Admin@123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -654,7 +654,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oldPassword\": \"12345678\",\n  \"newPassword\": \"1234567\"\n}",
+              "raw": "{\n  \"oldPassword\": \"Admin@123\",\n  \"newPassword\": \"1234567\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -756,7 +756,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oldPassword\": \"a\",\n  \"newPassword\": \"12345678\"\n}",
+              "raw": "{\n  \"oldPassword\": \"a\",\n  \"newPassword\": \"Admin@123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -768,7 +768,7 @@
       ]
     },
     {
-      "name": "4. GET /api/account",
+      "name": "4. Xem danh sách tài khoản",
       "item": [
         {
           "name": "[200] Admin lấy danh sách",
@@ -885,7 +885,7 @@
       ]
     },
     {
-      "name": "5. POST /api/account",
+      "name": "5. Tạo tài khoản",
       "item": [
         {
           "name": "[201] Tạo tài khoản thành công",
@@ -1316,7 +1316,7 @@
       ]
     },
     {
-      "name": "6. PUT /api/account/{id}",
+      "name": "6. Cập nhật tài khoản",
       "item": [
         {
           "name": "[200] Cập nhật tên đăng nhập + vai trò",
@@ -1698,7 +1698,7 @@
       ]
     },
     {
-      "name": "7. PUT /api/account/{id}/reset-password",
+      "name": "7. Đặt lại mật khẩu cho tài khoản",
       "item": [
         {
           "name": "[200] Đặt lại mật khẩu thành công",
@@ -1918,7 +1918,7 @@
       ]
     },
     {
-      "name": "8. DELETE /api/account/{id}",
+      "name": "8. Xóa tài khoản",
       "item": [
         {
           "name": "[200] Xóa tài khoản thành công",

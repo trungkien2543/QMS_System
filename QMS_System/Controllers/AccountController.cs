@@ -6,12 +6,13 @@ using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.Account;
 using QMS_System.ViewModels;
 using System.Security.Claims;
+using QMS_System.Constants;
 
 namespace QMS_System.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    //[Authorize]
+    [Authorize]
     public class AccountController : ControllerBase
     {
         private readonly IAccountSvc _accountSvc;
@@ -24,19 +25,19 @@ namespace QMS_System.Controllers
         // ================= Tự phục vụ (tài khoản đang đăng nhập) =================
 
         [HttpGet("profile")]
-        public async Task<ActionResult<ApiResponse<AccountProfile>>> GetProfile()
+        public async Task<ActionResult<ApiResponse<ProfileInfo>>> GetProfile()
         {
             var result = await _accountSvc.GetProfileAsync(GetCurrentAccountId());
-            return Ok(ApiResponse<AccountProfile>.Ok(result));
+            return Ok(ApiResponse<ProfileInfo>.Ok(result));
         }
 
         // multipart/form-data vì có kèm ảnh đại diện
         [HttpPut("profile")]
-        public async Task<ActionResult<ApiResponse<AccountProfile>>> UpdateProfile(
+        public async Task<ActionResult<ApiResponse<ProfileInfo>>> UpdateProfile(
             [FromForm] ProfileUpdate model)
         {
             var result = await _accountSvc.UpdateProfileAsync(GetCurrentAccountId(), model);
-            return Ok(ApiResponse<AccountProfile>.Ok(result));
+            return Ok(ApiResponse<ProfileInfo>.Ok(result));
         }
 
         [HttpPut("change-password")]
@@ -51,6 +52,7 @@ namespace QMS_System.Controllers
         // TODO: gắn policy/permission phù hợp, ví dụ [Authorize(Policy = "Account.Manage")]
 
         [HttpGet]
+        [Authorize(Policy = Permissions.AccountPermission.View)]
         public async Task<ActionResult<ApiResponse<List<AccountInfo>>>> GetAll()
         {
             var result = await _accountSvc.GetAllAsync();
@@ -58,6 +60,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost]
+        [Authorize(Policy = Permissions.AccountPermission.Create)]
         public async Task<ActionResult<ApiResponse<AccountInfo>>> Create(
             [FromBody] AccountCreate model)
         {
@@ -71,6 +74,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPut("{id:int}")]
+        [Authorize(Policy = Permissions.AccountPermission.Update)]
         public async Task<ActionResult<ApiResponse<AccountInfo>>> Update(
             int id, [FromBody] AccountUpdate model)
         {
@@ -79,6 +83,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPut("{id:int}/reset-password")]
+        [Authorize(Policy = Permissions.AccountPermission.Update)]
         public async Task<ActionResult<ApiResponse<object>>> ResetPassword(
             int id, [FromBody] ResetPassword model)
         {
@@ -87,6 +92,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpDelete("{id:int}")]
+        [Authorize(Policy = Permissions.AccountPermission.Delete)]
         public async Task<ActionResult<ApiResponse<object>>> Delete(int id)
         {
             await _accountSvc.DeleteAsync(id);

@@ -22,10 +22,26 @@ namespace QMS_System.Handlers
             AuthorizationHandlerContext context,
             PermissionRequirement requirement)
         {
-            if (!int.TryParse(context.User.FindFirstValue("roleId"), out var roleId))
+            if (!int.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
                 return;
 
-            var permissions = await _cache.GetOrCreateAsync(PermissionCache.Key(roleId), async entry =>
+            // Role hiện tại của tài khoản (cache 5 phút, bị xóa khi đổi role)
+            var roleId = await _cache.GetOrCreateAsync(PermissionCache.AccountRoleKey(accountId), async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+
+                return await _context.Accounts
+                    .AsNoTracking()
+                    .Where(a => a.Id == accountId)
+                    .Select(a => (int?)a.RoleId)
+                    .FirstOrDefaultAsync();
+            });
+
+            if (roleId is null)
+                return;
+
+            // Quyền của role (phần này giữ nguyên như cũ)
+            var permissions = await _cache.GetOrCreateAsync(PermissionCache.Key(roleId.Value), async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
 

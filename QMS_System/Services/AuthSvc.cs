@@ -82,11 +82,11 @@ namespace QMS_System.Services
             var userName = model.UserName.Trim();
 
             var account = await _context.Accounts
-                .FirstOrDefaultAsync(a => a.UserName == userName);
+                .FirstOrDefaultAsync(a => a.UserName == userName)
+                ?? throw new NotFoundException("Không tìm thấy tài khoản");
 
-            // Không tiết lộ tài khoản có tồn tại hay không
-            if (account is null || string.IsNullOrWhiteSpace(account.Email))
-                return;
+            if (string.IsNullOrWhiteSpace(account.Email))
+                throw new BadRequestException("Tài khoản chưa có email để nhận link đổi mật khẩu");
 
             var token = CreateResetToken(account);
             var link = $"{_jwtSettings.ResetPasswordUrl}?token={Uri.EscapeDataString(token)}";
@@ -124,7 +124,6 @@ namespace QMS_System.Services
             {
                 new(ClaimTypes.NameIdentifier, account.Id.ToString()),
                 new(ClaimTypes.Name, account.UserName),
-                new("roleId", account.RoleId.ToString()),
                 new("unitCode", account.UnitCode)
             };
 
