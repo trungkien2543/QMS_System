@@ -33,6 +33,9 @@ namespace QMS_System.Models
         public string? Email { get; set; }
 
         [StringLength(255)]
+        public string? Slogan { get; set; }
+
+        [StringLength(255)]
         [Url]
         public string? Website { get; set; }
 

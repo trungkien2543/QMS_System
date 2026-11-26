@@ -15,6 +15,7 @@ using QMS_System.Exceptions;
 using Microsoft.Extensions.Caching.Memory;
 using QMS_System.Authorization;
 using Npgsql;
+using QMS_System.Helpers;
 
 namespace QMS_System.Services
 {
@@ -27,8 +28,6 @@ namespace QMS_System.Services
         private readonly IMemoryCache _cache;
 
         private const int _maxAvatarBytes = 30 * 1024 * 1024; // 30 MB
-
-        private const string _uqAccountEmail = "IX_Accounts_Email";
 
         public AccountSvc(MyDBContext context, IMapper mapper, IMailSvc mailSvc, IMemoryCache cache)
         {
@@ -75,7 +74,7 @@ namespace QMS_System.Services
             if (model.Avatar is not null)
                 account.Avatar = await ReadAvatarAsync(model.Avatar);
 
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesSafeAsync();
 
             return await GetProfileAsync(accountId);
         }
@@ -98,7 +97,7 @@ namespace QMS_System.Services
                 model.NewPassword
             );
 
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesSafeAsync();
         }
 
         // ================= Quản trị =================
@@ -114,11 +113,6 @@ namespace QMS_System.Services
 
         public async Task<AccountInfo> CreateAsync(AccountCreate model)
         {
-            var userName = model.UserName.Trim();
-
-            if (await _context.Accounts.AnyAsync(a => a.UserName == userName))
-                throw new ConflictException("Tên đăng nhập đã tồn tại");
-
             await EnsureUnitAndRoleExistAsync(model.UnitCode, model.RoleId);
 
             var account = _mapper.Map<Account>(model);
@@ -128,15 +122,7 @@ namespace QMS_System.Services
             );
 
             _context.Accounts.Add(account);
-
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateException ex) when (IsEmailUniqueViolation(ex))
-            {
-                throw new ConflictException("Email đã tồn tại");
-            }
+            await _context.SaveChangesSafeAsync();
 
             var info = await GetInfoAsync(account.Id);
 
@@ -151,15 +137,6 @@ namespace QMS_System.Services
             var account = await GetAccountAsync(id);
 
             // Chỉ kiểm tra các trường được gửi lên
-            var userName = model.UserName?.Trim();
-
-            if (!string.IsNullOrEmpty(userName)
-                && await _context.Accounts.AnyAsync(
-                    a => a.UserName == userName && a.Id != id))
-            {
-                throw new ConflictException("Tên đăng nhập đã tồn tại");
-            }
-
             if (model.RoleId.HasValue
                 && !await _context.Roles.AnyAsync(r => r.Id == model.RoleId.Value))
             {
@@ -169,7 +146,7 @@ namespace QMS_System.Services
             // Không cho đổi đơn vị khi cập nhật (AccountUpdate không có UnitCode)
             _mapper.Map(model, account);
 
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesSafeAsync();
 
             // Có thể đã đổi role -> bỏ cache để lần kiểm tra quyền sau đọc lại
             _cache.Remove(PermissionCache.AccountRoleKey(id));
@@ -186,7 +163,7 @@ namespace QMS_System.Services
                 model.NewPassword
             );
 
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesSafeAsync();
         }
 
         public async Task DeleteAsync(int id)
@@ -194,7 +171,7 @@ namespace QMS_System.Services
             var account = await GetAccountAsync(id);
 
             _context.Accounts.Remove(account);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesSafeAsync();
 
             // Có thể đã đổi role -> bỏ cache để lần kiểm tra quyền sau đọc lại
             _cache.Remove(PermissionCache.AccountRoleKey(id));
@@ -275,10 +252,5 @@ namespace QMS_System.Services
             ValidateAvatar(bytes);
             return bytes;
         }
-
-        private static bool IsEmailUniqueViolation(DbUpdateException ex)
-                => ex.InnerException is PostgresException pg
-                && pg.SqlState == PostgresErrorCodes.UniqueViolation
-                && pg.ConstraintName == _uqAccountEmail;
     }
 }

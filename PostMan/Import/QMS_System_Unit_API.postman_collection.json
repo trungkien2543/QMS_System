@@ -1,0 +1,157 @@
+{
+  "info": {
+    "_postman_id": "0a828c90-df6b-484c-9b4e-d61c92ed7569",
+    "name": "QMS_System - Unit API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Danh sách đơn vị",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Unit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Unit"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Chi tiết đơn vị",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Unit/:code",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Unit",
+            ":code"
+          ],
+          "variable": [
+            {
+              "key": "code",
+              "value": "TT-HCM",
+              "description": "Mã của đơn vị"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Thêm đơn vị",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TT-HCM\",\n  \"name\": \"Trung tâm Hành chính công TP.HCM\",\n  \"displayName\": \"TT Hành chính công\",\n  \"slogan\": \"Phục vụ tận tâm\",\n  \"phone\": \"0281234567\",\n  \"email\": \"contact@hcm.gov.vn\",\n  \"website\": \"https://hcm.gov.vn\",\n  \"status\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/Unit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Unit"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Sửa đơn vị (chỉ gửi trường cần sửa)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"slogan\": \"Nhanh chóng - Chính xác\",\n  \"status\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/Unit/:code",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Unit",
+            ":code"
+          ],
+          "variable": [
+            {
+              "key": "code",
+              "value": "TT-HCM",
+              "description": "Mã của đơn vị"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Xóa đơn vị",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Unit/:code",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Unit",
+            ":code"
+          ],
+          "variable": [
+            {
+              "key": "code",
+              "value": "TT-HCM",
+              "description": "Mã của đơn vị"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7078"
+    }
+  ]
+}
