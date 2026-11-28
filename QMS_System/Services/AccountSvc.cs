@@ -72,7 +72,7 @@ namespace QMS_System.Services
 
             // Có gửi ảnh mới thì đọc + kiểm tra rồi mới thay; không gửi thì giữ ảnh cũ
             if (model.Avatar is not null)
-                account.Avatar = await ReadAvatarAsync(model.Avatar);
+                account.Avatar = await ImageHelper.ReadImageAsync(model.Avatar, "Ảnh đại diện");
 
             await _context.SaveChangesSafeAsync();
 
@@ -205,52 +205,6 @@ namespace QMS_System.Services
 
             if (!await _context.Roles.AnyAsync(r => r.Id == roleId))
                 throw new BadRequestException("Vai trò không tồn tại");
-        }
-
-        // Yêu cầu ảnh: JPEG/JPG, PNG, WEBP; tỷ lệ 1:1; tối đa 30 MB
-        private static void ValidateAvatar(byte[] avatar)
-        {
-            if (avatar.Length > _maxAvatarBytes)
-                throw new BadRequestException("Ảnh đại diện tối đa 30 MB");
-
-            try
-            {
-                // Đọc header theo nội dung thực của file,
-                // không tin vào đuôi file / content-type
-                var info = Image.Identify(avatar);
-
-                if (info is null
-                    || info.Metadata.DecodedImageFormat is not (
-                        JpegFormat or PngFormat or WebpFormat))
-                {
-                    throw new BadRequestException(
-                        "Ảnh đại diện chỉ hỗ trợ định dạng JPEG/JPG, PNG, WEBP"
-                    );
-                }
-            }
-            catch (Exception ex) when (
-                ex is UnknownImageFormatException
-                or InvalidImageContentException)
-            {
-                throw new BadRequestException("Ảnh không hợp lệ hoặc bị lỗi");
-            }
-        }
-
-        private static async Task<byte[]> ReadAvatarAsync(IFormFile file)
-        {
-            if (file.Length == 0)
-                throw new BadRequestException("Ảnh đại diện không hợp lệ hoặc bị lỗi");
-
-            if (file.Length > _maxAvatarBytes)
-                throw new BadRequestException("Ảnh đại diện tối đa 30 MB");
-
-            using var stream = new MemoryStream((int)file.Length);
-            stream.Position = 0;
-            await file.CopyToAsync(stream);
-
-            var bytes = stream.ToArray();
-            ValidateAvatar(bytes);
-            return bytes;
         }
     }
 }

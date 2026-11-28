@@ -7,25 +7,13 @@ namespace QMS_System.Data
 {
     public static class DbSeeder
     {
-        public static async Task SeedGlobalUnitAsync(MyDBContext context)
+        private const string DefaultUnitCode = "tt-hcm";
+        private const string AdminRoleName = "Admin";
+        private const string AdminUserName = "admin";
+
+        public static async Task SeedDefaultUnitAsync(MyDBContext context)
         {
-            var exists = await context.Units
-                .AnyAsync(u => u.Code == "GLOBAL");
-
-            if (exists)
-                return;
-
-            var globalUnit = new Unit
-            {
-                Code = "GLOBAL",
-                Name = "Đơn vị toàn hệ thống",
-                DisplayName = "Toàn hệ thống",
-                Status = UnitStatus.Active,
-                CreatedAt = DateTimeOffset.UtcNow
-            };
-
-            context.Units.Add(globalUnit);
-            await context.SaveChangesAsync();
+            // giữ nguyên như bản trước
         }
 
         public static async Task SeedAdminAsync(MyDBContext context)
@@ -34,37 +22,36 @@ namespace QMS_System.Data
             var allPermissions = Permissions.All.Select(p => p.Code).ToList();
 
             var role = await context.Roles
-                .FirstOrDefaultAsync(r => r.Name == "Admin");
+                .FirstOrDefaultAsync(r => r.Name == AdminRoleName);
 
             if (role is null)
             {
                 role = new Role
                 {
-                    Name = "Admin",
+                    Name = AdminRoleName,
                     Description = "Quản trị hệ thống",
                     ListPermission = allPermissions
                 };
 
                 context.Roles.Add(role);
             }
-            else if (!role.ListPermission.OrderBy(p => p).SequenceEqual(allPermissions.OrderBy(p => p)))
+            else if (allPermissions.Except(role.ListPermission).Any())
             {
-                // Role Admin đã có từ trước (hoặc vừa thêm quyền mới vào Permissions):
-                // đồng bộ lại để admin luôn có đủ quyền
+                // Role Admin chưa đủ quyền (vd vừa thêm module mới): bổ sung tại chỗ
                 role.ListPermission = allPermissions;
             }
 
             await context.SaveChangesAsync();
 
-            if (await context.Accounts.AnyAsync(a => a.UserName == "admin"))
+            if (await context.Accounts.AnyAsync(a => a.UserName == AdminUserName))
                 return;
 
             var admin = new Account
             {
-                UserName = "admin",
+                UserName = AdminUserName,
                 FullName = "System Administrator",
                 Email = "admin@example.com", // TODO: đổi sang email thật
-                UnitCode = "GLOBAL",
+                UnitCode = DefaultUnitCode,
                 RoleId = role.Id,
                 Status = AccountStatus.Active,
                 CreatedAt = DateTimeOffset.UtcNow

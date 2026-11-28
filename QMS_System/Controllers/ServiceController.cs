@@ -6,6 +6,8 @@ using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.Service;
 using QMS_System.ViewModels;
 using System.Security.Claims;
+using QMS_System.Helpers;
+using QMS_System.Constants;
 
 namespace QMS_System.Controllers
 {
@@ -25,12 +27,39 @@ namespace QMS_System.Controllers
         public async Task<ActionResult<ApiResponse<PagedResponse<ServiceListResponse>>>> GetList(
             [FromQuery] ServiceListRequest request)
         {
-            var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(idClaim, out var accountId))
-                throw new UnauthorizedException("Phiên đăng nhập không hợp lệ");
-
-            var result = await _serviceSvc.GetListAsync(accountId, request);
+            var result = await _serviceSvc.GetListAsync(User.GetAccountId(), request);
             return Ok(ApiResponse<PagedResponse<ServiceListResponse>>.Ok(result));
+        }
+
+        [HttpGet("{code}")]
+        public async Task<ActionResult<ApiResponse<ServiceDetailResponse>>> GetDetail(
+            string code, [FromQuery] ServiceTicketFilterRequest filter)
+        {
+            var result = await _serviceSvc.GetDetailAsync(code, filter);
+            return Ok(ApiResponse<ServiceDetailResponse>.Ok(result));
+        }
+
+        [HttpPost]
+        [Authorize(Policy = Permissions.ServicePermission.Create)]
+        public async Task<ActionResult<ApiResponse<ServiceListResponse>>> Create(
+    [FromForm] ServiceCreateRequest request)
+        {
+            var result = await _serviceSvc.CreateAsync(User.GetAccountId(), request);
+            return StatusCode(
+                StatusCodes.Status201Created,
+                ApiResponse<ServiceListResponse>.Ok(
+                    result,
+                    "Tạo dịch vụ thành công",
+                    StatusCodes.Status201Created));
+        }
+
+        [HttpPut("{code}")]
+        [Authorize(Policy = Permissions.ServicePermission.Update)]
+        public async Task<ActionResult<ApiResponse<ServiceListResponse>>> Update(
+            string code, [FromForm] ServiceUpdateRequest request)
+        {
+            var result = await _serviceSvc.UpdateAsync(User.GetAccountId(), code, request);
+            return Ok(ApiResponse<ServiceListResponse>.Ok(result, "Cập nhật dịch vụ thành công"));
         }
     }
 }

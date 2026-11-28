@@ -7,6 +7,7 @@ using QMS_System.ViewModels.Account;
 using QMS_System.ViewModels;
 using System.Security.Claims;
 using QMS_System.Constants;
+using QMS_System.Helpers;
 
 namespace QMS_System.Controllers
 {
@@ -27,7 +28,7 @@ namespace QMS_System.Controllers
         [HttpGet("profile")]
         public async Task<ActionResult<ApiResponse<ProfileInfo>>> GetProfile()
         {
-            var result = await _accountSvc.GetProfileAsync(GetCurrentAccountId());
+            var result = await _accountSvc.GetProfileAsync(User.GetAccountId());
             return Ok(ApiResponse<ProfileInfo>.Ok(result));
         }
 
@@ -36,7 +37,7 @@ namespace QMS_System.Controllers
         public async Task<ActionResult<ApiResponse<ProfileInfo>>> UpdateProfile(
             [FromForm] ProfileUpdate model)
         {
-            var result = await _accountSvc.UpdateProfileAsync(GetCurrentAccountId(), model);
+            var result = await _accountSvc.UpdateProfileAsync(User.GetAccountId(), model);
             return Ok(ApiResponse<ProfileInfo>.Ok(result));
         }
 
@@ -44,7 +45,7 @@ namespace QMS_System.Controllers
         public async Task<ActionResult<ApiResponse<object>>> ChangePassword(
             [FromBody] ChangePassword model)
         {
-            await _accountSvc.ChangePasswordAsync(GetCurrentAccountId(), model);
+            await _accountSvc.ChangePasswordAsync(User.GetAccountId(), model);
             return Ok(ApiResponse<object>.Ok(null, "Đổi mật khẩu thành công"));
         }
 
@@ -97,18 +98,6 @@ namespace QMS_System.Controllers
         {
             await _accountSvc.DeleteAsync(id);
             return Ok(ApiResponse<object>.Ok(null, "Xóa tài khoản thành công"));
-        }
-
-        // ================= Helper =================
-
-        // Lấy Id tài khoản từ claim của token; không hợp lệ thì trả 400 qua GlobalExceptionHandler
-        private int GetCurrentAccountId()
-        {
-            var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            return int.TryParse(value, out var id)
-                ? id
-                : throw new BadRequestException("Không xác định được tài khoản đăng nhập");
         }
     }
 }
