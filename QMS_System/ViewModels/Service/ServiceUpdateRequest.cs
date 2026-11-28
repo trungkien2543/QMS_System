@@ -21,8 +21,6 @@ namespace QMS_System.ViewModels.Service
         [EnumDataType(typeof(ServiceStatus))]
         public ServiceStatus Status { get; set; }
 
-        public List<string> CounterCodes { get; set; } = new();
-
         // Không gửi ImageFile thì giữ ảnh cũ; RemoveImage = true thì xóa ảnh
         public IFormFile? ImageFile { get; set; }
         public bool RemoveImage { get; set; }

@@ -1,0 +1,2952 @@
+{
+  "info": {
+    "_postman_id": "660015e9-83bd-43d8-9af3-d2a11d826587",
+    "name": "QMS_System - Service API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "53881369"
+  },
+  "item": [
+    {
+      "name": "Thêm dịch vụ",
+      "item": [
+        {
+          "name": "Thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Body status = 201\", () => pm.expect(pm.response.json().status).to.eql(201));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Trả về đúng mã dịch vụ\", () => pm.expect(json.data.code).to.eql(\"TEST-DV-01\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "TEST-DV-01",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            },
+            "description": "Tạo dịch vụ mã TEST-DV-01 để các thư mục sau dùng lại. Chạy lần 2 sẽ 409 vì mã đã tồn tại (xóa trong DB hoặc đổi mã)."
+          },
+          "response": []
+        },
+        {
+          "name": "Mã trùng -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Body status = 409\", () => pm.expect(pm.response.json().status).to.eql(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "TEST-DV-01",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mã trống -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mã có ký tự không hợp lệ -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "DV @1",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mã quá 50 ký tự -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tên trống -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "TEST-DV-02",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Thời gian xử lý âm -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "TEST-DV-02",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "-1",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CounterAssignmentMode sai -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "TEST-DV-02",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "99",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Status sai -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "TEST-DV-02",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "99",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ảnh sai định dạng -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Body status = 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "TEST-DV-IMG1",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "ImageFile",
+                  "type": "file",
+                  "src": "/D:/Worker/Company/AltaSoftware/LearnAgain/C#/Practice/QMS_System/QMS_System/PostMan/Import/Service.postman_collection.json"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            },
+            "description": "Chọn file không phải JPEG/PNG/WEBP ở trường ImageFile trước khi gửi."
+          },
+          "response": []
+        },
+        {
+          "name": "Ảnh không vuông 1:1 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Body status = 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "TEST-DV-IMG2",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "ImageFile",
+                  "type": "file",
+                  "src": "/D:/D_Driver_Old/Pic/AnhNen/lamborghini_aventador_car_3-wallpaper-1366x768.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            },
+            "description": "Chọn ảnh JPEG/PNG/WEBP có chiều rộng khác chiều cao."
+          },
+          "response": []
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Code",
+                  "value": "TEST-DV-02",
+                  "type": "text"
+                },
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Dịch vụ dùng cho test Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "300",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Danh sách dịch vụ",
+      "item": [
+        {
+          "name": "Mặc định",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Có items là mảng\", () => pm.expect(json.data.items).to.be.an(\"array\"));",
+                  "pm.test(\"Có thông tin phân trang\", () => { pm.expect(json.data.page).to.be.a(\"number\"); pm.expect(json.data.pageSize).to.be.a(\"number\"); pm.expect(json.data.totalItems).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Phân trang Page=1&PageSize=5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Có items là mảng\", () => pm.expect(json.data.items).to.be.an(\"array\"));",
+                  "pm.test(\"Có thông tin phân trang\", () => { pm.expect(json.data.page).to.be.a(\"number\"); pm.expect(json.data.pageSize).to.be.a(\"number\"); pm.expect(json.data.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Tối đa 5 dòng\", () => pm.expect(json.data.items.length).to.be.at.most(5));",
+                  "pm.test(\"pageSize = 5\", () => pm.expect(json.data.pageSize).to.eql(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service?Page=1&PageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ],
+              "query": [
+                {
+                  "key": "Page",
+                  "value": "1"
+                },
+                {
+                  "key": "PageSize",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Keyword theo mã",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Có items là mảng\", () => pm.expect(json.data.items).to.be.an(\"array\"));",
+                  "pm.test(\"Có thông tin phân trang\", () => { pm.expect(json.data.page).to.be.a(\"number\"); pm.expect(json.data.pageSize).to.be.a(\"number\"); pm.expect(json.data.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Tìm thấy dịch vụ test\", () => pm.expect(json.data.totalItems).to.be.at.least(1));",
+                  "pm.test(\"Mọi dòng khớp từ khóa\", () => json.data.items.forEach(i => pm.expect((i.code + \" \" + i.name).toLowerCase()).to.include(\"test-dv-01\")));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service?Keyword=HCM",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ],
+              "query": [
+                {
+                  "key": "Keyword",
+                  "value": "HCM"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Keyword không phân biệt hoa thường",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Có items là mảng\", () => pm.expect(json.data.items).to.be.an(\"array\"));",
+                  "pm.test(\"Có thông tin phân trang\", () => { pm.expect(json.data.page).to.be.a(\"number\"); pm.expect(json.data.pageSize).to.be.a(\"number\"); pm.expect(json.data.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Vẫn tìm thấy\", () => pm.expect(json.data.totalItems).to.be.at.least(1));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service?Keyword=hcm-dv01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ],
+              "query": [
+                {
+                  "key": "Keyword",
+                  "value": "hcm-dv01"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Keyword không có kết quả",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Có items là mảng\", () => pm.expect(json.data.items).to.be.an(\"array\"));",
+                  "pm.test(\"Có thông tin phân trang\", () => { pm.expect(json.data.page).to.be.a(\"number\"); pm.expect(json.data.pageSize).to.be.a(\"number\"); pm.expect(json.data.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Không có dòng nào\", () => { pm.expect(json.data.items).to.have.lengthOf(0); pm.expect(json.data.totalItems).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service?Keyword=khong-ton-tai-xyz-999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ],
+              "query": [
+                {
+                  "key": "Keyword",
+                  "value": "khong-ton-tai-xyz-999"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lọc Status=1 (Active)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Có items là mảng\", () => pm.expect(json.data.items).to.be.an(\"array\"));",
+                  "pm.test(\"Có thông tin phân trang\", () => { pm.expect(json.data.page).to.be.a(\"number\"); pm.expect(json.data.pageSize).to.be.a(\"number\"); pm.expect(json.data.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Mọi dòng Active\", () => json.data.items.forEach(i => pm.expect(i.status).to.eql(1)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service?Status=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ],
+              "query": [
+                {
+                  "key": "Status",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lọc Status=0 (Inactive)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Có items là mảng\", () => pm.expect(json.data.items).to.be.an(\"array\"));",
+                  "pm.test(\"Có thông tin phân trang\", () => { pm.expect(json.data.page).to.be.a(\"number\"); pm.expect(json.data.pageSize).to.be.a(\"number\"); pm.expect(json.data.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Mọi dòng Inactive\", () => json.data.items.forEach(i => pm.expect(i.status).to.eql(0)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service?Status=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ],
+              "query": [
+                {
+                  "key": "Status",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lọc CounterCode không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Có items là mảng\", () => pm.expect(json.data.items).to.be.an(\"array\"));",
+                  "pm.test(\"Có thông tin phân trang\", () => { pm.expect(json.data.page).to.be.a(\"number\"); pm.expect(json.data.pageSize).to.be.a(\"number\"); pm.expect(json.data.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Không có dòng nào\", () => pm.expect(json.data.items).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service?CounterCode=NOT-EXIST-999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ],
+              "query": [
+                {
+                  "key": "CounterCode",
+                  "value": "NOT-EXIST-999"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Status sai kiểu -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service?Status=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ],
+              "query": [
+                {
+                  "key": "Status",
+                  "value": "abc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Page=0 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service?Page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ],
+              "query": [
+                {
+                  "key": "Page",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Nếu trả 500 nghĩa là ServiceListRequest chưa chặn Page < 1 (thêm [Range(1, int.MaxValue)])."
+          },
+          "response": []
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Chi tiết dịch vụ",
+      "item": [
+        {
+          "name": "Thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"HCM-DV01\"));",
+                  "pm.test(\"Có danh sách quầy\", () => pm.expect(json.data.counters).to.be.an(\"array\"));",
+                  "pm.test(\"Có danh sách STT phân trang\", () => { pm.expect(json.data.tickets.items).to.be.an(\"array\"); pm.expect(json.data.tickets.totalItems).to.be.a(\"number\"); });"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PageSize=5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"HCM-DV01\"));",
+                  "pm.test(\"Có danh sách quầy\", () => pm.expect(json.data.counters).to.be.an(\"array\"));",
+                  "pm.test(\"Có danh sách STT phân trang\", () => { pm.expect(json.data.tickets.items).to.be.an(\"array\"); pm.expect(json.data.tickets.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Tối đa 5 STT\", () => pm.expect(json.data.tickets.items.length).to.be.at.most(5));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?Page=1&PageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "Page",
+                  "value": "1"
+                },
+                {
+                  "key": "PageSize",
+                  "value": "5"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PageSize=1000 bị chặn tối đa 100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"HCM-DV01\"));",
+                  "pm.test(\"Có danh sách quầy\", () => pm.expect(json.data.counters).to.be.an(\"array\"));",
+                  "pm.test(\"Có danh sách STT phân trang\", () => { pm.expect(json.data.tickets.items).to.be.an(\"array\"); pm.expect(json.data.tickets.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"pageSize <= 100\", () => pm.expect(json.data.tickets.pageSize).to.be.at.most(100));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?PageSize=1000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "PageSize",
+                  "value": "1000"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lọc Status=0 (Waiting)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"HCM-DV01\"));",
+                  "pm.test(\"Có danh sách quầy\", () => pm.expect(json.data.counters).to.be.an(\"array\"));",
+                  "pm.test(\"Có danh sách STT phân trang\", () => { pm.expect(json.data.tickets.items).to.be.an(\"array\"); pm.expect(json.data.tickets.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Mọi STT đang chờ\", () => json.data.tickets.items.forEach(i => pm.expect(i.status).to.eql(0)));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?Status=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "Status",
+                  "value": "0"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lọc Status=2 (Completed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"HCM-DV01\"));",
+                  "pm.test(\"Có danh sách quầy\", () => pm.expect(json.data.counters).to.be.an(\"array\"));",
+                  "pm.test(\"Có danh sách STT phân trang\", () => { pm.expect(json.data.tickets.items).to.be.an(\"array\"); pm.expect(json.data.tickets.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Mọi STT hoàn tất\", () => json.data.tickets.items.forEach(i => pm.expect(i.status).to.eql(2)));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?Status=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "Status",
+                  "value": "2"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Keyword không có kết quả",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"THCM-DV01\"));",
+                  "pm.test(\"Có danh sách quầy\", () => pm.expect(json.data.counters).to.be.an(\"array\"));",
+                  "pm.test(\"Có danh sách STT phân trang\", () => { pm.expect(json.data.tickets.items).to.be.an(\"array\"); pm.expect(json.data.tickets.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"Không có STT nào\", () => pm.expect(json.data.tickets.items).to.have.lengthOf(0));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?Keyword=khong-ton-tai-xyz-999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "Keyword",
+                  "value": "khong-ton-tai-xyz-999"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lọc thời gian cấp",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"HCM-DV01\"));",
+                  "pm.test(\"Có danh sách quầy\", () => pm.expect(json.data.counters).to.be.an(\"array\"));",
+                  "pm.test(\"Có danh sách STT phân trang\", () => { pm.expect(json.data.tickets.items).to.be.an(\"array\"); pm.expect(json.data.tickets.totalItems).to.be.a(\"number\"); });",
+                  "pm.test(\"STT nằm trong khoảng cấp\", () => json.data.tickets.items.forEach(i => { const d = new Date(i.issuedAt).getTime(); pm.expect(d).to.be.within(new Date(\"2026-11-13T00:00:00+07:00\").getTime(), new Date(\"2026-11-13T23:59:59+07:00\").getTime()); }));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?IssuedFrom=2026-11-13T00:00:00%2B07:00&IssuedTo=2026-11-13T23:59:59%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "IssuedFrom",
+                  "value": "2026-11-13T00:00:00%2B07:00"
+                },
+                {
+                  "key": "IssuedTo",
+                  "value": "2026-11-13T23:59:59%2B07:00"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lọc thời gian xử lý",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"HCM-DV01\"));",
+                  "pm.test(\"Có danh sách quầy\", () => pm.expect(json.data.counters).to.be.an(\"array\"));",
+                  "pm.test(\"Có danh sách STT phân trang\", () => { pm.expect(json.data.tickets.items).to.be.an(\"array\"); pm.expect(json.data.tickets.totalItems).to.be.a(\"number\"); });"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?HandlingFrom=2026-11-13T00:00:00%2B07:00&HandlingTo=2026-11-13T23:59:59%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "HandlingFrom",
+                  "value": "2026-11-13T00:00:00%2B07:00"
+                },
+                {
+                  "key": "HandlingTo",
+                  "value": "2026-11-13T23:59:59%2B07:00"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Kết hợp nhiều bộ lọc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"HCM-DV01\"));",
+                  "pm.test(\"Có danh sách quầy\", () => pm.expect(json.data.counters).to.be.an(\"array\"));",
+                  "pm.test(\"Có danh sách STT phân trang\", () => { pm.expect(json.data.tickets.items).to.be.an(\"array\"); pm.expect(json.data.tickets.totalItems).to.be.a(\"number\"); });"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?Keyword=A&Status=2&IssuedFrom=2026-11-13T00:00:00%2B07:00&Page=1&PageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "Keyword",
+                  "value": "A"
+                },
+                {
+                  "key": "Status",
+                  "value": "2"
+                },
+                {
+                  "key": "IssuedFrom",
+                  "value": "2026-11-13T00:00:00%2B07:00"
+                },
+                {
+                  "key": "Page",
+                  "value": "1"
+                },
+                {
+                  "key": "PageSize",
+                  "value": "10"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "IssuedFrom > IssuedTo -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Body status = 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?IssuedFrom=2026-11-29T00:00:00%2B07:00&IssuedTo=2026-11-28T00:00:00%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "IssuedFrom",
+                  "value": "2026-11-29T00:00:00%2B07:00"
+                },
+                {
+                  "key": "IssuedTo",
+                  "value": "2026-11-28T00:00:00%2B07:00"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "HandlingFrom > HandlingTo -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Body status = 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?HandlingFrom=2026-11-29T00:00:00%2B07:00&HandlingTo=2026-11-28T00:00:00%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "HandlingFrom",
+                  "value": "2026-11-29T00:00:00%2B07:00"
+                },
+                {
+                  "key": "HandlingTo",
+                  "value": "2026-11-28T00:00:00%2B07:00"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Status sai kiểu -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code?Status=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "query": [
+                {
+                  "key": "Status",
+                  "value": "abc"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DV01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mã không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body status = 404\", () => pm.expect(pm.response.json().status).to.eql(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "NOT-EXIST-999",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sửa dịch vụ",
+      "item": [
+        {
+          "name": "Thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng dịch vụ\", () => pm.expect(json.data.code).to.eql(\"TEST-DV-01\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đổi Status sang Inactive",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đổi Status lại Active",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xóa ảnh (RemoveImage=true)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "true",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xóa hết quầy (không gửi CounterCodes)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body status = 200\", () => pm.expect(pm.response.json().status).to.eql(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tên trống -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tên quá 255 ký tự -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Thời gian xử lý âm -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "-1",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CounterAssignmentMode sai -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "99",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ảnh sai định dạng -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Body status = 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                },
+                {
+                  "key": "ImageFile",
+                  "type": "file",
+                  "value": null
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            },
+            "description": "Chọn file không phải JPEG/PNG/WEBP ở trường ImageFile trước khi gửi."
+          },
+          "response": []
+        },
+        {
+          "name": "Mã không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body status = 404\", () => pm.expect(pm.response.json().status).to.eql(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "NOT-EXIST-999",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status = 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Name",
+                  "value": "Dịch vụ test (đã sửa)",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Mô tả đã sửa",
+                  "type": "text"
+                },
+                {
+                  "key": "AverageProcessingSeconds",
+                  "value": "600",
+                  "type": "text"
+                },
+                {
+                  "key": "CounterAssignmentMode",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Status",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "RemoveImage",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Service/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Service",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "TEST-DV-01",
+                  "description": "Mã của dịch vụ"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7078"
+    }
+  ]
+}
