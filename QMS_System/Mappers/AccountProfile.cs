@@ -9,7 +9,7 @@ namespace QMS_System.Mappers
         public AccountProfile()
         {
             // ===== Entity -> ViewModel =====
-            // RoleName tự lấy từ Role.Name (flattening)
+            // RoleName tự lấy từ Role.Name, CounterName tự lấy từ Counter.Name (flattening)
             CreateMap<Account, ProfileInfo>()
                 .ForMember(d => d.AvatarUrl, o => o.Ignore());
             CreateMap<Account, AccountInfo>();
@@ -23,6 +23,8 @@ namespace QMS_System.Mappers
                 .ForMember(d => d.FullName, o => o.MapFrom(s => s.FullName.Trim()))
                 .ForMember(d => d.Email, o => o.MapFrom(s => s.Email.Trim()))
                 .ForMember(d => d.Phone, o => o.MapFrom(s => s.Phone == null ? null : s.Phone.Trim()))
+                // Trống = không phân quầy; service sẽ kiểm tra quầy rồi gán lại
+                .ForMember(d => d.CounterCode, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.CounterCode) ? null : s.CounterCode.Trim()))
                 .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTimeOffset.UtcNow));
 
             // Cập nhật từng phần: PreCondition bỏ qua trường nào người dùng không gửi (null)
@@ -49,7 +51,9 @@ namespace QMS_System.Mappers
                     o.MapFrom(s => string.IsNullOrWhiteSpace(s.Phone) ? null : s.Phone.Trim());
                 })
                 .ForMember(d => d.RoleId, o => o.PreCondition(s => s.RoleId.HasValue))
-                .ForMember(d => d.Status, o => o.PreCondition(s => s.Status.HasValue));
+                .ForMember(d => d.Status, o => o.PreCondition(s => s.Status.HasValue))
+                // Đổi quầy cần kiểm tra quầy + phiên đang mở nên do AccountSvc xử lý, mapper không ghi
+                .ForMember(d => d.CounterCode, o => o.Ignore());
 
             CreateMap<ProfileUpdate, Account>(AutoMapper.MemberList.Source)
                 .ForMember(d => d.FullName, o =>

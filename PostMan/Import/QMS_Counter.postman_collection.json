@@ -1,0 +1,2591 @@
+{
+  "info": {
+    "name": "QMS - Counter",
+    "description": "Test case cho api tạo, xem danh sách, cập nhật, xem chi tiết quầy và danh sách stt đã xử lý của quầy. Chạy mục Login trước để có accessToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7078"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Tạo quầy",
+      "description": "POST /api/Counter - tạo quầy mới trong đơn vị của tài khoản đăng nhập.",
+      "item": [
+        {
+          "name": "Tạo quầy thành công",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "description": "HCM-DV01 là dịch vụ có thật của đơn vị tt-hcm. Mã quầy được sinh ngẫu nhiên mỗi lần chạy.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"name\": \"Quầy test\",\n  \"description\": \"Tạo từ Postman\",\n  \"status\": 1,\n  \"serviceCodes\": [\n    \"HCM-DV01\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('newCode', 'T' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200 hoặc 201', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "const json = pm.response.json();",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('Mã khớp', () => pm.expect(json.data.code).to.eql(pm.variables.get('newCode')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo quầy không gán dịch vụ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"name\": \"Quầy không dịch vụ\",\n  \"status\": 1,\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('newCode', 'T' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200 hoặc 201', () => pm.expect([200, 201]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mã quầy đã tồn tại",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "description": "HCM-Q01 là quầy đã có sẵn trong hệ thống.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"HCM-Q01\",\n  \"name\": \"Quầy trùng mã\",\n  \"status\": 1,\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 409', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 409', () => pm.expect(json.status).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thiếu mã quầy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thiếu mã\",\n  \"status\": 1,\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mã quầy sai định dạng (có khoảng trắng, ký tự đặc biệt)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Q 01@\",\n  \"name\": \"Sai mã\",\n  \"status\": 1,\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mã quầy vượt quá 50 ký tự",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"name\": \"Mã dài\",\n  \"status\": 1,\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thiếu tên quầy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"status\": 1,\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('newCode', 'T' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tên quầy vượt quá 100 ký tự",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"name\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"status\": 1,\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('newCode', 'T' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trạng thái không hợp lệ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"name\": \"Sai trạng thái\",\n  \"status\": 99,\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('newCode', 'T' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 400', () => pm.expect(json.status).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dịch vụ không tồn tại hoặc thuộc đơn vị khác",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"name\": \"Sai dịch vụ\",\n  \"status\": 1,\n  \"serviceCodes\": [\n    \"DV-KHONG-TON-TAI\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('newCode', 'T' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 400', () => pm.expect(json.status).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Không có token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"name\": \"Test\",\n  \"status\": 1,\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('newCode', 'T' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Danh sách quầy",
+      "description": "GET /api/Counter - có phân trang (page, pageSize) và lọc theo keyword, status, operatingStatus.",
+      "item": [
+        {
+          "name": "Lấy trang đầu mặc định",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('Số item không vượt pageSize', () => pm.expect(json.data.items.length).to.be.at.most(10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phân trang pageSize = 2",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=1&pageSize=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('pageSize = 2', () => pm.expect(json.data.pageSize).to.eql(2));",
+                  "pm.test('Tối đa 2 item', () => pm.expect(json.data.items.length).to.be.at.most(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trang vượt quá tổng số trang",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=9999&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "9999"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('Không có item', () => pm.expect(json.data.items.length).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm theo keyword (mã hoặc tên)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=1&pageSize=10&keyword=HCM-Q01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "description": "Quầy HCM-Q01 có sẵn trong dữ liệu."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('Item khớp keyword', () => json.data.items.forEach(i =>",
+                  "    pm.expect((i.code + ' ' + i.name).includes('HCM-Q01')).to.be.true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo trạng thái Active",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=1&pageSize=10&status=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "status",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('Tất cả Active', () => json.data.items.forEach(i => pm.expect(i.status).to.eql(1)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo trạng thái hoạt động Offline",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=1&pageSize=10&operatingStatus=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "operatingStatus",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('Tất cả Offline', () => json.data.items.forEach(i => pm.expect(i.operatingStatus).to.eql(0)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kết hợp keyword và trạng thái",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=1&pageSize=10&keyword=Q&status=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "Q"
+                },
+                {
+                  "key": "status",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trạng thái quầy không hợp lệ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=1&pageSize=10&status=99",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "status",
+                  "value": "99"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trạng thái hoạt động không hợp lệ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=1&pageSize=10&operatingStatus=99",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "operatingStatus",
+                  "value": "99"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Không có token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cập nhật quầy",
+      "description": "PUT /api/Counter/:code - cập nhật từng phần, field không gửi thì giữ nguyên. Mã quầy không được sửa. Các test dùng quầy HCM-Q01 và được sắp xếp để cuối thư mục dữ liệu quay về như ban đầu.",
+      "item": [
+        {
+          "name": "Xóa mô tả (gửi chuỗi rỗng)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cập nhật tên và mô tả thành công (khôi phục mô tả)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Quầy 01\",\n  \"description\": \"Quầy giao dịch số 1 - tt-hcm\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('Tên đã đổi', () => pm.expect(json.data.name).to.eql('Quầy 01'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chỉ gửi trạng thái (cập nhật một phần)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bỏ hết dịch vụ (mảng rỗng)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thay danh sách dịch vụ (khôi phục đủ 7 dịch vụ)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV08\",\n    \"HCM-DV12\",\n    \"HCM-DV13\",\n    \"HCM-DV16\",\n    \"HCM-DV17\",\n    \"HCM-DV19\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Body rỗng - giữ nguyên",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gửi kèm Code - mã không bị đổi",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"HACK\",\n  \"name\": \"Quầy 01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('Mã giữ nguyên', () => pm.expect(json.data.code).to.eql(pm.request.url.variables.get('code') || pm.request.url.getPath().split('/').pop()));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mã quầy không tồn tại",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "KHONG-TON-TAI"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 404', () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 404', () => pm.expect(json.status).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tên toàn khoảng trắng",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 400', () => pm.expect(json.status).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tên vượt quá 100 ký tự",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mô tả vượt quá 500 ký tự",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trạng thái không hợp lệ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dịch vụ không tồn tại hoặc thuộc đơn vị khác",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceCodes\": [\n    \"DV-KHONG-TON-TAI\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 400', () => pm.expect(json.status).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ngưng quầy đang xử lý",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "description": "HCM-Q01 đang có operatingStatus = 1 (Processing) nên không được ngưng. Nếu quầy đã chuyển trạng thái khác thì test này sẽ trả 200 và làm quầy Inactive.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 409', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 409', () => pm.expect(json.status).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Không có token",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chi tiết quầy",
+      "description": "GET /api/Counter/:code - thông tin quầy, dịch vụ, người được phân công. Danh sách stt đã xử lý nằm ở API riêng.",
+      "item": [
+        {
+          "name": "Xem chi tiết thành công",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('Mã khớp', () => pm.expect(json.data.code).to.eql(pm.request.url.variables.get('code') || pm.request.url.getPath().split('/').pop()));",
+                  "pm.test('Thuộc đơn vị tt-hcm', () => pm.expect(json.data.unitCode).to.eql('tt-hcm'));",
+                  "pm.test('services là mảng', () => pm.expect(json.data.services).to.be.an('array'));",
+                  "pm.test('accounts là mảng', () => pm.expect(json.data.accounts).to.be.an('array'));",
+                  "pm.test('Không còn processedTickets', () => pm.expect(json.data).to.not.have.property('processedTickets'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Người được phân công có đủ thông tin",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('Mỗi tài khoản có đủ thông tin', () => json.data.accounts.forEach(a => {",
+                  "    pm.expect(a).to.have.property('id');",
+                  "    pm.expect(a).to.have.property('userName');",
+                  "    pm.expect(a).to.have.property('fullName');",
+                  "}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mã quầy không tồn tại",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "KHONG-TON-TAI"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 404', () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 404', () => pm.expect(json.status).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quầy thuộc đơn vị khác",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Q-DON-VI-KHAC"
+                }
+              ]
+            },
+            "description": "Dùng mã quầy của đơn vị khác với tài khoản đăng nhập. Nếu không có thì dùng mã chưa tồn tại, kết quả vẫn là 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 404', () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 404', () => pm.expect(json.status).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Không có token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Danh sách stt đã xử lý của quầy",
+      "description": "GET /api/Counter/:code/tickets - các stt đã xử lý xong tại quầy, mới nhất trước, có phân trang (page, pageSize).",
+      "item": [
+        {
+          "name": "Lấy trang đầu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('totalPages đúng', () => pm.expect(json.data.totalPages).to.eql(Math.ceil(json.data.totalItems / json.data.pageSize)));",
+                  "pm.test('Số item không vượt pageSize', () => pm.expect(json.data.items.length).to.be.at.most(json.data.pageSize));",
+                  "pm.test('Mỗi stt có đủ thông tin', () => json.data.items.forEach(t => {",
+                  "    pm.expect(t).to.have.property('handlingId');",
+                  "    pm.expect(t).to.have.property('ticketId');",
+                  "    pm.expect(t).to.have.property('ticketNumber');",
+                  "    pm.expect(t).to.have.property('serviceCode');",
+                  "    pm.expect(t).to.have.property('serviceName');",
+                  "    pm.expect(t).to.have.property('endedAt');",
+                  "}));",
+                  "pm.test('Sắp xếp mới nhất trước', () => {",
+                  "    const items = json.data.items;",
+                  "    for (let i = 1; i < items.length; i++) {",
+                  "        pm.expect(new Date(items[i - 1].endedAt) >= new Date(items[i].endedAt)).to.be.true;",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phân trang pageSize = 5",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=1&pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('totalPages đúng', () => pm.expect(json.data.totalPages).to.eql(Math.ceil(json.data.totalItems / json.data.pageSize)));",
+                  "pm.test('Số item không vượt pageSize', () => pm.expect(json.data.items.length).to.be.at.most(json.data.pageSize));",
+                  "pm.test('pageSize = 5', () => pm.expect(json.data.pageSize).to.eql(5));",
+                  "pm.test('page = 1', () => pm.expect(json.data.page).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy trang 2",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=2&pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('totalPages đúng', () => pm.expect(json.data.totalPages).to.eql(Math.ceil(json.data.totalItems / json.data.pageSize)));",
+                  "pm.test('Số item không vượt pageSize', () => pm.expect(json.data.items.length).to.be.at.most(json.data.pageSize));",
+                  "pm.test('page = 2', () => pm.expect(json.data.page).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trang vượt quá tổng số trang",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=9999&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "9999"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 200', () => pm.expect(json.status).to.eql(200));",
+                  "pm.test('Có data', () => pm.expect(json.data).to.be.an('object'));",
+                  "pm.test('items là mảng', () => pm.expect(json.data.items).to.be.an('array'));",
+                  "pm.test('Có thông tin phân trang', () => {",
+                  "    pm.expect(json.data).to.have.property('page');",
+                  "    pm.expect(json.data).to.have.property('pageSize');",
+                  "    pm.expect(json.data).to.have.property('totalItems');",
+                  "    pm.expect(json.data).to.have.property('totalPages');",
+                  "});",
+                  "pm.test('totalPages đúng', () => pm.expect(json.data.totalPages).to.eql(Math.ceil(json.data.totalItems / json.data.pageSize)));",
+                  "pm.test('Số item không vượt pageSize', () => pm.expect(json.data.items.length).to.be.at.most(json.data.pageSize));",
+                  "pm.test('Không có item', () => pm.expect(json.data.items.length).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "page = 0",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=0&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "pageSize = 0",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=1&pageSize=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "pageSize vượt giới hạn 100",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=1&pageSize=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mã quầy không tồn tại",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "KHONG-TON-TAI"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 404', () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 404', () => pm.expect(json.status).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quầy thuộc đơn vị khác",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Q-DON-VI-KHAC"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Dùng mã quầy của đơn vị khác với tài khoản đăng nhập. Nếu không có thì dùng mã chưa tồn tại, kết quả vẫn là 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 404', () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test('Body status = 404', () => pm.expect(json.status).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Không có token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Counter/:code/tickets?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Counter",
+                ":code",
+                "tickets"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status = 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

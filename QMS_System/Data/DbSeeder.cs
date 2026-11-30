@@ -13,7 +13,19 @@ namespace QMS_System.Data
 
         public static async Task SeedDefaultUnitAsync(MyDBContext context)
         {
-            // giữ nguyên như bản trước
+            if (await context.Units.AnyAsync(u => u.Code == DefaultUnitCode))
+                return;
+
+            context.Units.Add(new Unit
+            {
+                Code = DefaultUnitCode,
+                Name = "Trung tâm Hành chính công TP.HCM",
+                Email = "tt-hcm@example.com",   // Email và Phone đều có index unique
+                Phone = "0280000001",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+
+            await context.SaveChangesAsync();
         }
 
         public static async Task SeedAdminAsync(MyDBContext context)

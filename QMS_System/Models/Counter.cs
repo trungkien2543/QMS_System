@@ -8,6 +8,14 @@ namespace QMS_System.Models
         Active = 1
     }
 
+    public enum CounterOperatingStatus
+    {
+        Offline = 0,      // Không làm việc
+        Processing = 1,   // Đang xử lý
+        Closed = 2,       // Đóng quầy
+        Paused = 3        // Ngưng tiếp nhận
+    }
+
     public class Counter
     {
         [Required(ErrorMessage = "Mã quầy không được để trống")]
@@ -29,8 +37,12 @@ namespace QMS_System.Models
 
         public CounterStatus Status { get; set; } = CounterStatus.Active;
 
+        public CounterOperatingStatus OperatingStatus { get; set; } = CounterOperatingStatus.Offline;
+
         public ICollection<Service> Services { get; set; } = new List<Service>();
         public ICollection<Device> Devices { get; set; } = new List<Device>();
+
+        public ICollection<Account> Accounts { get; set; } = new List<Account>();
         public ICollection<CounterSession> Sessions { get; set; } = new List<CounterSession>();
         public ICollection<TicketHandling> TicketHandlings { get; set; } = new List<TicketHandling>();
 

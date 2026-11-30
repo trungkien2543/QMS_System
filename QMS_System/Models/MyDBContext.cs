@@ -21,7 +21,7 @@ namespace QMS_System.Models
         public DbSet<TicketFeedback> TicketFeedbacks => Set<TicketFeedback>();
         public DbSet<Notification> Notifications => Set<Notification>();
 
-
+        public DbSet<TicketHandling> TicketHandlings => Set<TicketHandling>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -57,6 +57,11 @@ namespace QMS_System.Models
                 .WithMany(r => r.Accounts)
                 .HasForeignKey(x => x.RoleId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.Counter)
+                 .WithMany(c => c.Accounts)
+                 .HasForeignKey(x => x.CounterCode)
+                 .OnDelete(DeleteBehavior.Restrict);
 
                 b.Property(x => x.Status).HasConversion<int>();
                 b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
@@ -131,6 +136,9 @@ namespace QMS_System.Models
                  .UsingEntity(j => j.ToTable("CounterService"));
 
                 b.Property(x => x.Status).HasConversion<int>();
+
+                b.Property(x => x.OperatingStatus).HasConversion<int>();
+
             });
 
             modelBuilder.Entity<Service>(b =>
@@ -223,6 +231,8 @@ namespace QMS_System.Models
 
             modelBuilder.Entity<TicketHandling>(b =>
             {
+                b.ToTable("TicketHandling");
+
                 b.HasKey(x => x.Id);
 
                 b.Property(x => x.Status).HasConversion<int>();

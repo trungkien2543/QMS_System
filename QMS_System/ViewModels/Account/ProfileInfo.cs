@@ -11,5 +11,7 @@ namespace QMS_System.ViewModels.Account
         public string? Phone { get; set; }
         public string? AvatarUrl { get; set; }
         public string? RoleName { get; set; }
+        public string? CounterCode { get; set; }
+        public string? CounterName { get; set; }
     }
 }

@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
@@ -115,7 +114,11 @@ namespace QMS_System.Services
         {
             await EnsureUnitAndRoleExistAsync(model.UnitCode, model.RoleId);
 
+            // Quầy là tùy chọn: quản trị / bộ phận không ngồi quầy thì để trống
+            string? counterCode = await ValidateCounterAsync(model.CounterCode, model.UnitCode);
+
             var account = _mapper.Map<Account>(model);
+            account.CounterCode = counterCode;
             account.PasswordHash = _passwordHasher.HashPassword(
                 account,
                 model.Password
@@ -144,7 +147,26 @@ namespace QMS_System.Services
             }
 
             // Không cho đổi đơn vị khi cập nhật (AccountUpdate không có UnitCode)
+            // CounterCode bị mapper bỏ qua (Ignore), xử lý riêng bên dưới
             _mapper.Map(model, account);
+
+            // null = không đổi quầy; chuỗi rỗng = bỏ phân quầy; có giá trị = đổi sang quầy đó
+            if (model.CounterCode is not null)
+            {
+                string? newCounterCode = await ValidateCounterAsync(model.CounterCode, account.UnitCode);
+
+                if (newCounterCode != account.CounterCode)
+                {
+                    // Đang có phiên mở thì không đổi quầy, tránh phiên và quầy được phân lệch nhau
+                    bool hasOpenSession = await _context.CounterSessions
+                        .AnyAsync(s => s.AccountId == id && s.EndedAt == null);
+
+                    if (hasOpenSession)
+                        throw new ConflictException("Tài khoản đang có phiên làm việc, hãy kết thúc phiên trước khi đổi quầy");
+
+                    account.CounterCode = newCounterCode;
+                }
+            }
 
             await _context.SaveChangesSafeAsync();
 
@@ -205,6 +227,29 @@ namespace QMS_System.Services
 
             if (!await _context.Roles.AnyAsync(r => r.Id == roleId))
                 throw new BadRequestException("Vai trò không tồn tại");
+        }
+
+        // Kiểm tra quầy được phân: phải tồn tại, cùng đơn vị với tài khoản và đang hoạt động.
+        // Trả về null khi không phân quầy (null hoặc chuỗi rỗng)
+        private async Task<string?> ValidateCounterAsync(string? counterCode, string unitCode)
+        {
+            if (string.IsNullOrWhiteSpace(counterCode))
+                return null;
+
+            var counter = await _context.Counters
+                .AsNoTracking()
+                .Where(c => c.Code == counterCode)
+                .Select(c => new { c.UnitCode, c.Status })
+                .FirstOrDefaultAsync()
+                ?? throw new BadRequestException("Quầy không tồn tại");
+
+            if (counter.UnitCode != unitCode)
+                throw new BadRequestException("Quầy không thuộc đơn vị của tài khoản");
+
+            if (counter.Status != CounterStatus.Active)
+                throw new BadRequestException("Quầy đang ngưng hoạt động");
+
+            return counterCode;
         }
     }
 }

@@ -46,6 +46,10 @@ namespace QMS_System.Models
         public int RoleId { get; set; }
         public Role Role { get; set; } = default!;
 
+        [StringLength(50)]
+        public string? CounterCode { get; set; }
+        public Counter? Counter { get; set; }
+
         public AccountStatus Status { get; set; } = AccountStatus.Active;
 
         public DateTimeOffset CreatedAt { get; set; }

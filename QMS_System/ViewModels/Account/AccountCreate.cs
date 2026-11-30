@@ -34,6 +34,12 @@ namespace QMS_System.ViewModels.Account
         [Required]
         public int RoleId { get; set; }
 
+        // Quầy được phân khi cấp tài khoản. Để trống với quản trị / bộ phận không ngồi quầy
+        [StringLength(50)]
+        [RegularExpression(@"^[A-Za-z0-9_-]+$", ErrorMessage = "Mã quầy chỉ gồm chữ, số, gạch ngang, gạch dưới")]
+        public string? CounterCode { get; set; }
+
+
         [EnumDataType(typeof(AccountStatus), ErrorMessage = "Trạng thái không hợp lệ")]
         public AccountStatus Status { get; set; } = AccountStatus.Active;
     }

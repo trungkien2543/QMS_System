@@ -1,6 +1,5 @@
 ﻿using QMS_System.Models;
 using System.ComponentModel.DataAnnotations;
-
 namespace QMS_System.ViewModels.Service
 {
     public class ServiceUpdateRequest

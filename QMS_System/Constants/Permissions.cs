@@ -45,6 +45,15 @@ namespace QMS_System.Constants
             [Description("Xóa dịch vụ")] public const string Delete = "4.4";
         }
 
+        [Description("Quầy")] // Module 5
+        public static class CounterPermission
+        {
+            [Description("Xem quầy")] public const string View = "5.1";
+            [Description("Thêm quầy")] public const string Create = "5.2";
+            [Description("Sửa quầy")] public const string Update = "5.3";
+            [Description("Xóa quầy")] public const string Delete = "5.4";
+        }
+
         // Tự gom các hằng số string trong nested class, lấy tên từ [Description]
         private static readonly PermissionItem[] _all = typeof(Permissions)
             .GetNestedTypes()

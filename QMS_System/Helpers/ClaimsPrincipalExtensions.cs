@@ -14,5 +14,15 @@ namespace QMS_System.Helpers
                 ? id
                 : throw new BadRequestException("Không xác định được tài khoản đăng nhập");
         }
+
+        // Lấy UnitCode từ claim
+        public static string GetUnitCode(this ClaimsPrincipal user)
+        {
+            var value = user.FindFirstValue("unitCode");
+
+            return !string.IsNullOrWhiteSpace(value)
+                ? value
+                : throw new BadRequestException("Không xác định được đơn vị của tài khoản");
+        }
     }
 }

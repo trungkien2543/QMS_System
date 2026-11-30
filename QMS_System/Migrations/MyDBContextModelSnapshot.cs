@@ -80,6 +80,10 @@ namespace QMS_System.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("bytea");
 
+                    b.Property<string>("CounterCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -124,6 +128,8 @@ namespace QMS_System.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CounterCode");
 
                     b.HasIndex("Email")
                         .IsUnique();
@@ -200,6 +206,9 @@ namespace QMS_System.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<int>("OperatingStatus")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -745,6 +754,11 @@ namespace QMS_System.Migrations
 
             modelBuilder.Entity("QMS_System.Models.Account", b =>
                 {
+                    b.HasOne("QMS_System.Models.Counter", "Counter")
+                        .WithMany("Accounts")
+                        .HasForeignKey("CounterCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("QMS_System.Models.Role", "Role")
                         .WithMany("Accounts")
                         .HasForeignKey("RoleId")
@@ -756,6 +770,8 @@ namespace QMS_System.Migrations
                         .HasForeignKey("UnitCode")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Counter");
 
                     b.Navigation("Role");
 
@@ -948,6 +964,8 @@ namespace QMS_System.Migrations
 
             modelBuilder.Entity("QMS_System.Models.Counter", b =>
                 {
+                    b.Navigation("Accounts");
+
                     b.Navigation("Sessions");
 
                     b.Navigation("TicketHandlings");

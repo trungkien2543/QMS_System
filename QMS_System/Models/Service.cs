@@ -28,7 +28,7 @@ namespace QMS_System.Models
 
         [StringLength(1000)]
         public string? Description { get; set; }
-
+        
         public byte[]? Image { get; set; }
 
         [Range(0, int.MaxValue, ErrorMessage = "Thời gian xử lý không hợp lệ")]

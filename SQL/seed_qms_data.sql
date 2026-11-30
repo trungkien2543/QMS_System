@@ -3,13 +3,20 @@
 -- Đơn vị dùng để seed: TT-HN (tiền tố HN) và TT-HCM (tiền tố HCM)
 -- Chạy 1 lần duy nhất. Toàn bộ nằm trong 1 transaction: lỗi thì rollback hết.
 --
--- Mật khẩu của mọi tài khoản/khách hàng seed = mật khẩu của tài khoản 'admin'
+-- Mật khẩu của mọi tài khoản/khách hàng seed = mật khẩu của tài khoản Admin đầu tiên
 -- (copy PasswordHash từ admin nên không cần biết thuật toán hash).
 --
--- QUAN TRỌNG: giá trị các enum Status/Type/Channel ở mục 0 bên dưới là GIẢ ĐỊNH
--- (chỉ chắc chắn: Unit/Account/Service Active = 1, Inactive = 0,
---  CounterAssignmentMode 0/1, Device.Type thuộc 0..3).
--- Hãy đối chiếu với enum trong code và sửa lại cho đúng trước khi chạy.
+-- QUAN TRỌNG: các enum đã đối chiếu với model:
+--   Ticket:        Waiting=0, InProgress=1, Completed=2, Skipped=3, Cancelled=4
+--   TicketHandling: Assigned=0, Called=1, Serving=2, Completed=3, Transferred=4, Skipped=5
+--   CounterOperatingStatus: GIẢ ĐỊNH Offline=0, Processing=1, Closed=2, Paused=3
+--     -> sửa 4 số op_* ở mục 0 nếu thứ tự enum trong code của bạn khác.
+-- PHÂN QUẦY: nhân viên được phân quầy khi cấp tài khoản (Accounts.CounterCode).
+--   Quản trị (ql) không ngồi quầy -> CounterCode = NULL.
+--   Mỗi quầy có 2 nhân viên: ca sáng và ca chiều, thay ca nên không chồng giờ.
+-- Các enum CHƯA đối chiếu (vẫn là giả định): Device.Status, Customer.Status,
+--   News.Status, Booking.Status, Notification.Status/Channel.
+--   Hãy kiểm tra lại với code trước khi chạy.
 -- =====================================================================
 
 BEGIN;
@@ -24,7 +31,8 @@ INSERT INTO _cfg(k, v) VALUES
   ('n_services_per_unit', 20),      -- tối đa 20 (có 20 tên dịch vụ mẫu)
   ('n_counters_per_unit', 15),
   ('n_devices_per_unit', 8),
-  ('n_staff_per_unit', 15),         -- phải <= n_counters_per_unit (nhân viên n làm ở quầy n)
+  ('n_staff_per_unit', 30),         -- 2 nhân viên / quầy; phải <= 2 * n_counters_per_unit
+                                   -- nv01..nv15 làm ca sáng, nv16..nv30 làm ca chiều
   ('n_admins_per_unit', 2),
   ('n_news_per_unit', 40),
   -- Số lượng dữ liệu (toàn hệ thống)
@@ -37,14 +45,21 @@ INSERT INTO _cfg(k, v) VALUES
   ('tickets_per_session_max', 14),
   ('open_sessions_per_unit', 8),    -- số quầy đang mở hôm nay mỗi đơn vị
   ('feedback_percent', 40),
-  -- Enum (GIẢ ĐỊNH - sửa theo code của bạn)
+  ('closed_counter_percent', 20),   -- % quầy không có phiên mở được đặt là "đóng quầy"
+  -- Enum Counter
   ('counter_active', 1),
+  ('op_offline', 0), ('op_processing', 1), ('op_closed', 2), ('op_paused', 3),
+  -- Enum khác (GIẢ ĐỊNH - sửa theo code của bạn)
   ('device_active', 1), ('device_inactive', 0),
   ('customer_active', 1), ('customer_locked', 0),
   ('news_draft', 0), ('news_published', 1), ('news_hidden', 2),
   ('booking_booked', 0), ('booking_checked_in', 1), ('booking_cancelled', 2), ('booking_expired', 3),
-  ('ticket_waiting', 0), ('ticket_serving', 1), ('ticket_completed', 2), ('ticket_cancelled', 3),
-  ('handling_called', 0), ('handling_processing', 1), ('handling_completed', 2), ('handling_no_show', 3),
+  -- Enum Ticket (đã đối chiếu model)
+  ('ticket_waiting', 0), ('ticket_serving', 1), ('ticket_completed', 2), ('ticket_skipped', 3), ('ticket_cancelled', 4),
+  -- Enum TicketHandling (đã đối chiếu model)
+  ('handling_assigned', 0), ('handling_called', 1), ('handling_serving', 2), ('handling_completed', 3),
+  ('handling_transferred', 4), ('handling_skipped', 5),
+  -- Enum Notification (GIẢ ĐỊNH)
   ('notif_pending', 0), ('notif_sent', 1), ('notif_failed', 2),
   ('notif_channel_max', 2);        -- Channel nhận giá trị 0..notif_channel_max
 
@@ -76,18 +91,35 @@ BEGIN
   IF EXISTS (SELECT 1 FROM "Services" WHERE "Code" LIKE 'HN-DV%' OR "Code" LIKE 'HCM-DV%') THEN
     RAISE EXCEPTION 'Dữ liệu seed đã tồn tại. Xóa dữ liệu seed cũ trước khi chạy lại.';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM "Accounts" WHERE "UserName" = 'admin') THEN
-    RAISE EXCEPTION 'Không tìm thấy tài khoản admin để lấy PasswordHash.';
+  IF NOT EXISTS (SELECT 1 FROM "Accounts" a JOIN "Roles" r ON r."Id" = a."RoleId" WHERE r."Name" = 'Admin') THEN
+    RAISE EXCEPTION 'Không tìm thấy tài khoản nào thuộc role Admin để lấy PasswordHash.';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM "Units" WHERE "Code" IN ('TT-HN', 'TT-HCM')) THEN
-    RAISE EXCEPTION 'Thiếu đơn vị TT-HN / TT-HCM.';
+  IF NOT EXISTS (SELECT 1 FROM "Units" WHERE lower("Code") IN ('tt-hn', 'tt-hcm')) THEN
+    RAISE EXCEPTION 'Không có đơn vị tt-hn / tt-hcm (không phân biệt hoa thường).';
   END IF;
 END $$;
 
-CREATE TEMP TABLE _pw AS SELECT "PasswordHash" AS h FROM "Accounts" WHERE "UserName" = 'admin';
+-- DbSeeder chỉ tạo role Admin: tạo role Nhân viên (chưa có quyền) nếu chưa có.
+-- Sau khi seed, vào hệ thống gán quyền cho role này.
+INSERT INTO "Roles"("Name","Description","ListPermission")
+SELECT 'Nhân viên', 'Nhân viên quầy', '{}'::varchar(10)[]
+WHERE NOT EXISTS (SELECT 1 FROM "Roles" WHERE "Name" = 'Nhân viên');
 
+-- Lấy hash mật khẩu của tài khoản đầu tiên thuộc role Admin (không phụ thuộc username)
+CREATE TEMP TABLE _pw AS
+SELECT a."PasswordHash" AS h
+FROM "Accounts" a JOIN "Roles" r ON r."Id" = a."RoleId"
+WHERE r."Name" = 'Admin'
+ORDER BY a."Id" LIMIT 1;
+
+-- Dùng đúng mã đơn vị đang có trong DB (tt-hn / tt-hcm, hoa hay thường đều được)
 CREATE TEMP TABLE _units (idx int, code text, prefix text);
-INSERT INTO _units VALUES (1, 'TT-HN', 'HN'), (2, 'TT-HCM', 'HCM');
+-- Chỉ seed cho đơn vị nào đang tồn tại (1 hoặc 2 đơn vị)
+INSERT INTO _units
+SELECT (row_number() OVER (ORDER BY "Code"))::int,
+       "Code",
+       CASE WHEN lower("Code") = 'tt-hn' THEN 'HN' ELSE 'HCM' END
+FROM "Units" WHERE lower("Code") IN ('tt-hn', 'tt-hcm');
 
 -- ---------------------------------------------------------------------
 -- 1. DỊCH VỤ
@@ -121,13 +153,15 @@ WHERE "UnitCode" IN (SELECT code FROM _units) AND "Status" = 1;
 
 -- ---------------------------------------------------------------------
 -- 2. QUẦY + liên kết quầy-dịch vụ
+--    OperatingStatus mặc định Offline, sẽ cập nhật theo phiên làm việc ở mục 7
 -- ---------------------------------------------------------------------
-INSERT INTO "Counters"("Code","UnitCode","Name","Description","Status")
+INSERT INTO "Counters"("Code","UnitCode","Name","Description","Status","OperatingStatus")
 SELECT u.prefix || '-Q' || lpad(g::text, 2, '0'),
        u.code,
        'Quầy ' || lpad(g::text, 2, '0'),
        'Quầy giao dịch số ' || g || ' - ' || u.code,
-       pg_temp.cfg('counter_active')::int
+       pg_temp.cfg('counter_active')::int,
+       pg_temp.cfg('op_offline')::int
 FROM _units u CROSS JOIN generate_series(1, pg_temp.cfg('n_counters_per_unit')::int) g;
 
 -- Mỗi quầy phục vụ 5 dịch vụ ngẫu nhiên của đơn vị (chỉ dịch vụ Active)
@@ -199,7 +233,7 @@ SELECT lower(u.prefix) || '.ql' || lpad(g::text, 2, '0'),
        now() - random() * interval '3 days'
 FROM _units u CROSS JOIN generate_series(1, pg_temp.cfg('n_admins_per_unit')::int) g;
 
-INSERT INTO "Accounts"("UserName","PasswordHash","Email","Phone","FullName","Avatar","UnitCode","RoleId","Status","CreatedAt","LastLoginAt")
+INSERT INTO "Accounts"("UserName","PasswordHash","Email","Phone","FullName","Avatar","UnitCode","RoleId","Status","CreatedAt","LastLoginAt","CounterCode")
 SELECT lower(u.prefix) || '.nv' || lpad(g::text, 2, '0'),
        (SELECT h FROM _pw),
        lower(u.prefix) || '.nv' || lpad(g::text, 2, '0') || '@example.com',
@@ -210,18 +244,21 @@ SELECT lower(u.prefix) || '.nv' || lpad(g::text, 2, '0'),
        (SELECT "Id" FROM "Roles" WHERE "Name" = 'Nhân viên'),
        1,
        now() - (30 + random() * 150) * interval '1 day',
-       now() - random() * interval '2 days'
+       now() - random() * interval '2 days',
+       u.prefix || '-Q' || lpad((((g - 1) % pg_temp.cfg('n_counters_per_unit')::int) + 1)::text, 2, '0')
 FROM _units u CROSS JOIN generate_series(1, pg_temp.cfg('n_staff_per_unit')::int) g;
 
--- Nhân viên <-> quầy (1-1)
+-- Nhân viên + quầy được phân + ca làm (1 = sáng, 2 = chiều)
 CREATE TEMP TABLE _staff AS
 SELECT a."Id" AS account_id,
        a."UnitCode" AS unit_code,
        right(a."UserName", 2)::int AS n,
-       u.prefix || '-Q' || right(a."UserName", 2) AS counter_code
+       a."CounterCode" AS counter_code,
+       CASE WHEN right(a."UserName", 2)::int <= pg_temp.cfg('n_counters_per_unit') THEN 1 ELSE 2 END AS shift_no
 FROM "Accounts" a
 JOIN _units u ON u.code = a."UnitCode"
-WHERE a."UserName" LIKE lower(u.prefix) || '.nv%';
+WHERE a."CounterCode" IS NOT NULL
+  AND a."UserName" LIKE lower(u.prefix) || '.nv%';
 
 -- ---------------------------------------------------------------------
 -- 5. TIN TỨC
@@ -266,8 +303,9 @@ INSERT INTO _cfg(k, v) SELECT 'cust_max', max("Id") FROM "Customers";
 
 -- ---------------------------------------------------------------------
 -- 7. PHIÊN LÀM VIỆC TẠI QUẦY
---    7a. Lịch sử: mỗi ngày làm việc 2 ca (sáng/chiều), đã kết thúc
+--    7a. Lịch sử: mỗi nhân viên làm đúng ca của mình (sáng hoặc chiều), đã kết thúc
 --    7b. Hôm nay: một số quầy đang mở (EndedAt IS NULL)
+--    7c. Đồng bộ Counter.OperatingStatus theo phiên
 -- ---------------------------------------------------------------------
 INSERT INTO _cfg(k, v) SELECT 'session_base', COALESCE(max("Id"), 0) FROM "CounterSessions";
 
@@ -278,14 +316,29 @@ SELECT pg_temp.local_ts(d::date, sh.st) + random() * interval '10 minutes',
        st.counter_code
 FROM _staff st
 CROSS JOIN generate_series(current_date - pg_temp.cfg('history_days')::int, current_date - 1, interval '1 day') d
-CROSS JOIN (VALUES (time '07:30', time '11:30'), (time '13:00', time '17:00')) AS sh(st, en)
+JOIN (VALUES (1, time '07:30', time '11:30'), (2, time '13:00', time '17:00')) AS sh(shift_no, st, en)
+  ON sh.shift_no = st.shift_no
 WHERE extract(isodow FROM d) < 6        -- thứ 2..thứ 6
   AND random() > 0.05;                  -- ~5% ca nghỉ
 
 INSERT INTO "CounterSessions"("StartedAt","EndedAt","AccountId","CounterCode")
 SELECT now() - (1 + random() * 3) * interval '1 hour', NULL, st.account_id, st.counter_code
 FROM _staff st
-WHERE st.n <= pg_temp.cfg('open_sessions_per_unit');
+WHERE st.shift_no = 1                    -- chỉ 1 nhân viên / quầy đang mở phiên
+  AND st.n <= pg_temp.cfg('open_sessions_per_unit');
+
+-- 7c. Quầy có phiên đang mở -> đang xử lý
+UPDATE "Counters" c
+SET "OperatingStatus" = pg_temp.cfg('op_processing')::int
+WHERE EXISTS (SELECT 1 FROM "CounterSessions" s
+              WHERE s."CounterCode" = c."Code" AND s."EndedAt" IS NULL);
+
+-- Quầy không có phiên mở: một phần là đóng quầy, còn lại không làm việc
+UPDATE "Counters" c
+SET "OperatingStatus" = pg_temp.cfg('op_closed')::int
+WHERE c."OperatingStatus" = pg_temp.cfg('op_offline')::int
+  AND c."UnitCode" IN (SELECT code FROM _units)
+  AND random() * 100 < pg_temp.cfg('closed_counter_percent');
 
 -- ---------------------------------------------------------------------
 -- 8. PHIẾU + XỬ LÝ + ĐÁNH GIÁ cho các phiên đã kết thúc
@@ -335,10 +388,11 @@ FROM (
 INSERT INTO _cfg(k, v) SELECT 'ticket_base', COALESCE(max("Id"), 0) FROM "Tickets";
 INSERT INTO _cfg(k, v) SELECT 'handling_base', COALESCE(max("Id"), 0) FROM "TicketHandling";
 
+-- Khách vắng mặt khi được gọi -> Ticket = Skipped, Handling = Skipped
 INSERT INTO "Tickets"("Id","Number","Status","ReasonCancelled","IssuedAt","CompletedAt","ServiceCode","BookingId")
 SELECT pg_temp.cfg('ticket_base') + n,
        '',
-       CASE WHEN no_show THEN pg_temp.cfg('ticket_cancelled')::int ELSE pg_temp.cfg('ticket_completed')::int END,
+       CASE WHEN no_show THEN pg_temp.cfg('ticket_skipped')::int ELSE pg_temp.cfg('ticket_completed')::int END,
        CASE WHEN no_show THEN 'Khách vắng mặt khi được gọi' END,
        issued_at,
        CASE WHEN no_show THEN last_called_at + interval '1 minute' ELSE ended_at END,
@@ -348,7 +402,7 @@ FROM _tl3;
 
 INSERT INTO "TicketHandling"("Id","Status","CallCount","CalledAt","LastCalledAt","StartedAt","EndedAt","TicketId","CounterCode","CounterSessionId","TransferredFromHandlingId")
 SELECT pg_temp.cfg('handling_base') + n,
-       CASE WHEN no_show THEN pg_temp.cfg('handling_no_show')::int ELSE pg_temp.cfg('handling_completed')::int END,
+       CASE WHEN no_show THEN pg_temp.cfg('handling_skipped')::int ELSE pg_temp.cfg('handling_completed')::int END,
        CASE WHEN no_show THEN GREATEST(call_count, 2) ELSE call_count END,
        called_at,
        last_called_at,
@@ -403,7 +457,7 @@ SELECT '', pg_temp.cfg('ticket_waiting')::int, NULL,
        now() - (1 + random() * 90) * interval '1 minute', NULL, sv.code, NULL
 FROM _svc sv CROSS JOIN generate_series(1, 4);
 
--- 9c. Phiếu đang phục vụ ở các quầy đang mở
+-- 9c. Phiếu đang phục vụ ở các quầy đang mở (Ticket = InProgress, Handling = Serving)
 CREATE TEMP TABLE _open AS
 SELECT row_number() OVER (ORDER BY s."Id") AS n, s."Id" AS session_id, s."CounterCode" AS counter_code,
        (SELECT cs."ServicesCode" FROM "CounterService" cs
@@ -420,7 +474,7 @@ SELECT pg_temp.cfg('ticket_base2') + n, '', pg_temp.cfg('ticket_serving')::int, 
 FROM _open;
 
 INSERT INTO "TicketHandling"("Id","Status","CallCount","CalledAt","LastCalledAt","StartedAt","EndedAt","TicketId","CounterCode","CounterSessionId","TransferredFromHandlingId")
-SELECT pg_temp.cfg('handling_base2') + n, pg_temp.cfg('handling_processing')::int, 1,
+SELECT pg_temp.cfg('handling_base2') + n, pg_temp.cfg('handling_serving')::int, 1,
        now() - interval '8 minutes', now() - interval '8 minutes', now() - interval '6 minutes', NULL,
        pg_temp.cfg('ticket_base2') + n, counter_code, session_id, NULL
 FROM _open;

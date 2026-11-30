@@ -46,6 +46,7 @@ builder.Services.AddScoped<IMailSvc, MailSvc>();
 builder.Services.AddScoped<IAuthSvc, AuthSvc>();
 builder.Services.AddScoped<IUnitSvc, UnitSvc>();
 builder.Services.AddScoped<IServiceSvc, ServiceSvc>();
+builder.Services.AddScoped<ICounterSvc, CounterSvc>();
 
 builder.Services.AddAuthorization(options =>
 {
