@@ -82,6 +82,7 @@ namespace QMS_System.Services
 
             return detail;
         }
+        
         public async Task<PagedResponse<CounterListResponse>> GetCountersAsync(CounterListRequest request, string unitCode)
         {
             // Base query
@@ -134,7 +135,7 @@ namespace QMS_System.Services
             // Pagination
             var items = await query
                 .OrderBy(c => c.Code)
-                .Skip((request.Page - 1) * request.PageSize)
+                .Skip(request.Skip)
                 .Take(request.PageSize)
                 .ProjectTo<CounterListResponse>(_mapper.ConfigurationProvider)
                 .ToListAsync();
@@ -226,7 +227,7 @@ namespace QMS_System.Services
             return _mapper.Map<CounterListResponse>(counter);
         }
 
-        public async Task<PagedResponse<CounterTicketResponse>> GetCounterTicketsAsync(string code, CounterTicketListRequest request, string unitCode)
+        public async Task<PagedResponse<CounterTicketResponse>> GetCounterTicketsAsync(string code, PagingRequest request, string unitCode)
         {
             // Quầy phải thuộc đơn vị đang đăng nhập
             bool exists = await _context.Counters
@@ -246,7 +247,7 @@ namespace QMS_System.Services
             var items = await query
                 .OrderByDescending(h => h.EndedAt)
                 .ThenByDescending(h => h.Id)
-                .Skip((request.Page - 1) * request.PageSize)
+                .Skip(request.Skip)
                 .Take(request.PageSize)
                 .ProjectTo<CounterTicketResponse>(_mapper.ConfigurationProvider)
                 .ToListAsync();

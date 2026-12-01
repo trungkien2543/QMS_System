@@ -75,7 +75,7 @@ namespace QMS_System.Controllers
         [HttpGet("{code}/tickets")]
         [Authorize(Policy = Permissions.CounterPermission.View)]
         public async Task<ActionResult<ApiResponse<PagedResponse<CounterTicketResponse>>>> GetCounterTickets(
-            string code, [FromQuery] CounterTicketListRequest request)
+            string code, [FromQuery] PagingRequest request)
         {
             string unitCode = User.GetUnitCode();
 

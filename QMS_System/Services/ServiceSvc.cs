@@ -60,7 +60,7 @@ namespace QMS_System.Services
             var services = await query
                 .Include(s => s.Counters)
                 .OrderBy(s => s.Code)
-                .Skip((request.Page - 1) * request.PageSize)
+                .Skip(request.Skip)
                 .Take(request.PageSize)
                 .ToListAsync();
 
@@ -103,9 +103,6 @@ namespace QMS_System.Services
         private async Task<PagedResponse<ServiceTicketResponse>> GetTicketsAsync(
             string code, ServiceTicketFilterRequest filter)
         {
-            var page = Math.Max(filter.Page, 1);
-            var pageSize = Math.Clamp(filter.PageSize, 1, 100);
-
             var query = _context.Tickets
                 .AsNoTracking()
                 .Where(t => t.ServiceCode == code);
@@ -157,8 +154,8 @@ namespace QMS_System.Services
             // Mỗi ticket lấy lần xử lý gần nhất (ticket có thể bị chuyển quầy)
             var items = await query
                 .OrderByDescending(t => t.IssuedAt)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
+                .Skip(filter.Skip)
+                .Take(filter.PageSize)
                 .Select(t => new
                 {
                     Ticket = t,
@@ -182,8 +179,8 @@ namespace QMS_System.Services
             return new PagedResponse<ServiceTicketResponse>
             {
                 Items = items,
-                Page = page,
-                PageSize = pageSize,
+                Page = filter.Page,
+                PageSize = filter.PageSize,
                 TotalItems = total
             };
         }

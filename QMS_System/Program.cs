@@ -47,6 +47,7 @@ builder.Services.AddScoped<IAuthSvc, AuthSvc>();
 builder.Services.AddScoped<IUnitSvc, UnitSvc>();
 builder.Services.AddScoped<IServiceSvc, ServiceSvc>();
 builder.Services.AddScoped<ICounterSvc, CounterSvc>();
+builder.Services.AddScoped<IDeviceSvc, DeviceSvc>();
 
 builder.Services.AddAuthorization(options =>
 {

@@ -186,33 +186,59 @@ ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------
 -- 3. THIẾT BỊ + liên kết
+--    Type: 0 CenterScreen, 1 CounterScreen, 2 Kiosk, 3 FeedbackDevice
+--    Mỗi đơn vị (8 thiết bị): 2 màn hình trung tâm, 2 màn hình quầy, 2 kiosk, 2 thiết bị đánh giá
+--    Heartbeat: g=4,8 offline | g=5 chưa từng kết nối | g=7 inactive | còn lại online
 -- ---------------------------------------------------------------------
-INSERT INTO "Devices"("Code","UnitCode","Name","Type","Status","LastHeartbeatAt","CreatedAt")
+INSERT INTO "Devices"("Code","UnitCode","Name","Type","Status","IpAddress","Volume","ShowQueue","LastHeartbeatAt","CreatedAt")
 SELECT u.prefix || '-DEV' || lpad(g::text, 2, '0'),
        u.code,
        'Thiết bị ' || lpad(g::text, 2, '0') || ' - ' || u.prefix,
-       (g - 1) % 4,                                                  -- Type 0..3
+       (g - 1) % 4,
        CASE WHEN g % 7 = 0 THEN pg_temp.cfg('device_inactive')::int ELSE pg_temp.cfg('device_active')::int END,
-       now() - random() * interval '30 minutes',
+       CASE WHEN g % 5 = 0 THEN NULL ELSE '192.168.' || (10 + u.idx) || '.' || (10 + g) END,
+       30 + (g * 10) % 61,
+       CASE WHEN (g - 1) % 4 IN (0, 1) THEN (g % 3 <> 0) END,      -- chỉ 2 loại màn hình có ShowQueue
+       CASE WHEN g % 7 = 0 THEN now() - interval '1 day'
+            WHEN g % 5 = 0 THEN NULL
+            WHEN g % 4 = 0 THEN now() - (5 + random() * 25) * interval '1 minute'
+            ELSE now() - random() * interval '30 seconds' END,
        now() - (30 + random() * 150) * interval '1 day'
 FROM _units u CROSS JOIN generate_series(1, pg_temp.cfg('n_devices_per_unit')::int) g;
 
+-- Màn hình trung tâm (Type = 0): nhiều quầy
 INSERT INTO "DeviceCounter"("CountersCode","DevicesCode")
 SELECT x."Code", d."Code"
 FROM "Devices" d
 CROSS JOIN LATERAL (
-  SELECT c."Code" FROM "Counters" c WHERE c."UnitCode" = d."UnitCode" ORDER BY random() LIMIT 3
+  SELECT c."Code" FROM "Counters" c WHERE c."UnitCode" = d."UnitCode" ORDER BY random() LIMIT 5
 ) x
-WHERE d."UnitCode" IN (SELECT code FROM _units)
+WHERE d."UnitCode" IN (SELECT code FROM _units) AND d."Type" = 0
 ON CONFLICT DO NOTHING;
 
+-- Màn hình quầy (Type = 1): đúng 1 quầy, mỗi màn hình một quầy riêng
+INSERT INTO "DeviceCounter"("CountersCode","DevicesCode")
+SELECT c."Code", d."Code"
+FROM (SELECT "Code", "UnitCode",
+             row_number() OVER (PARTITION BY "UnitCode" ORDER BY "Code") AS k
+      FROM "Devices"
+      WHERE "UnitCode" IN (SELECT code FROM _units) AND "Type" = 1) d
+JOIN (SELECT "Code", "UnitCode",
+             row_number() OVER (PARTITION BY "UnitCode" ORDER BY "Code") AS k,
+             count(*) OVER (PARTITION BY "UnitCode") AS total
+      FROM "Counters"
+      WHERE "UnitCode" IN (SELECT code FROM _units)) c
+  ON c."UnitCode" = d."UnitCode" AND c.k = ((d.k - 1) % c.total) + 1
+ON CONFLICT DO NOTHING;
+
+-- Kiosk (Type = 2) và thiết bị đánh giá (Type = 3): nhiều dịch vụ
 INSERT INTO "DeviceService"("DevicesCode","ServicesCode")
 SELECT d."Code", x.code
 FROM "Devices" d
 CROSS JOIN LATERAL (
   SELECT sv.code FROM _svc sv WHERE sv.unit_code = d."UnitCode" ORDER BY random() LIMIT 8
 ) x
-WHERE d."UnitCode" IN (SELECT code FROM _units)
+WHERE d."UnitCode" IN (SELECT code FROM _units) AND d."Type" IN (2, 3)
 ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------

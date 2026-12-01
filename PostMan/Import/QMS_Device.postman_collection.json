@@ -1,0 +1,3822 @@
+{
+  "info": {
+    "name": "QMS - Device",
+    "description": "Test case cho 3 API Device: danh sách (lọc + phân trang), chi tiết, tạo mới.\n\nBiến dùng: baseUrl và accessToken (set khi đăng nhập, accessToken là biến môi trường). Mục đăng nhập đã có sẵn trong collection chính nên không tạo lại.\n\nĐiều kiện: đăng nhập bằng tài khoản thuộc đơn vị tt-hcm (admin seed). Đơn vị được lấy từ token, các thiết bị/dịch vụ/quầy của đơn vị khác (tt-hn, mã HN-...) dùng để test phân quyền theo đơn vị.\n\nDữ liệu mong đợi: đã chạy script seed (thiết bị HCM-DEV01..08, HN-DEV01..08; dịch vụ HCM-DV01...; quầy HCM-Q01...). Test Online cần heartbeat còn mới (trong 60 giây).\n\nPhân trang dùng query page và pageSize. Lỗi phân trang/validate bằng DataAnnotations chỉ kiểm tra mã 400 vì dạng body phụ thuộc cấu hình [ApiController].\n\nDọn dữ liệu sau khi chạy: DELETE FROM \"Devices\" WHERE \"Code\" LIKE 'test-%';",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Device - Danh sách (lọc, phân trang)",
+      "item": [
+        {
+          "name": "01 - Mặc định (không tham số)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Mặc định page = 1, pageSize = 10\", () => {",
+                  "    pm.expect(data.page).to.eql(1);",
+                  "    pm.expect(data.pageSize).to.eql(10);",
+                  "    pm.expect(data.items.length).to.be.at.most(10);",
+                  "});",
+                  "pm.test(\"totalPages tính đúng\", () => pm.expect(data.totalPages).to.eql(Math.ceil(data.totalItems / data.pageSize)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            }
+          }
+        },
+        {
+          "name": "02 - Phân trang: page=2&pageSize=3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"page = 2, pageSize = 3\", () => {",
+                  "    pm.expect(data.page).to.eql(2);",
+                  "    pm.expect(data.pageSize).to.eql(3);",
+                  "    pm.expect(data.items.length).to.be.at.most(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?page=2&pageSize=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "3"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "03 - Phân trang: trang vượt quá tổng số trang",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Trang rỗng nhưng vẫn trả totalItems\", () => {",
+                  "    pm.expect(data.items.length).to.eql(0);",
+                  "    pm.expect(data.totalItems).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?page=9999&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "9999"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "04 - Lỗi: page = 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (page phải >= 1)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "05 - Lỗi: page âm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (page phải >= 1)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?page=-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "-1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "06 - Lỗi: pageSize = 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (pageSize từ 1 đến 100)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?pageSize=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "07 - Lỗi: pageSize = 101",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (pageSize từ 1 đến 100)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?pageSize=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "101"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "08 - Lỗi: page không phải số",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (sai kiểu dữ liệu)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?page=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "09 - Keyword theo mã thiết bị",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "const kw = \"HCM-DEV01\".toLowerCase();",
+                  "const has = (s) => (s || \"\").toLowerCase().includes(kw);",
+                  "const match = (d) => has(d.code) || has(d.name) || has(d.ipAddress)",
+                  "    || (d.services || []).some(s => has(s.code) || has(s.name))",
+                  "    || (d.counters || []).some(c => has(c.code) || has(c.name));",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị trả về đều khớp keyword\", () => pm.expect(data.items.every(match)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=HCM-DEV01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "HCM-DEV01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "10 - Keyword không phân biệt hoa thường",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "const kw = \"hcm-dev01\".toLowerCase();",
+                  "const has = (s) => (s || \"\").toLowerCase().includes(kw);",
+                  "const match = (d) => has(d.code) || has(d.name) || has(d.ipAddress)",
+                  "    || (d.services || []).some(s => has(s.code) || has(s.name))",
+                  "    || (d.counters || []).some(c => has(c.code) || has(c.name));",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị trả về đều khớp keyword\", () => pm.expect(data.items.every(match)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=hcm-dev01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "hcm-dev01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "11 - Keyword theo tên thiết bị",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "const kw = \"Thiết bị 01\".toLowerCase();",
+                  "const has = (s) => (s || \"\").toLowerCase().includes(kw);",
+                  "const match = (d) => has(d.code) || has(d.name) || has(d.ipAddress)",
+                  "    || (d.services || []).some(s => has(s.code) || has(s.name))",
+                  "    || (d.counters || []).some(c => has(c.code) || has(c.name));",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị trả về đều khớp keyword\", () => pm.expect(data.items.every(match)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=Thiết bị 01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "Thiết bị 01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "12 - Keyword theo địa chỉ IP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "const kw = \"192.168.\".toLowerCase();",
+                  "const has = (s) => (s || \"\").toLowerCase().includes(kw);",
+                  "const match = (d) => has(d.code) || has(d.name) || has(d.ipAddress)",
+                  "    || (d.services || []).some(s => has(s.code) || has(s.name))",
+                  "    || (d.counters || []).some(c => has(c.code) || has(c.name));",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị trả về đều khớp keyword\", () => pm.expect(data.items.every(match)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=192.168.",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "192.168."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "13 - Keyword theo tên dịch vụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "const kw = \"căn cước\".toLowerCase();",
+                  "const has = (s) => (s || \"\").toLowerCase().includes(kw);",
+                  "const match = (d) => has(d.code) || has(d.name) || has(d.ipAddress)",
+                  "    || (d.services || []).some(s => has(s.code) || has(s.name))",
+                  "    || (d.counters || []).some(c => has(c.code) || has(c.name));",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị trả về đều khớp keyword\", () => pm.expect(data.items.every(match)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=căn cước",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "căn cước"
+                }
+              ]
+            },
+            "description": "Cần có thiết bị kiosk / thiết bị đánh giá gán dịch vụ 'Cấp căn cước công dân' (dữ liệu seed)."
+          }
+        },
+        {
+          "name": "14 - Keyword theo mã quầy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "const kw = \"HCM-Q01\".toLowerCase();",
+                  "const has = (s) => (s || \"\").toLowerCase().includes(kw);",
+                  "const match = (d) => has(d.code) || has(d.name) || has(d.ipAddress)",
+                  "    || (d.services || []).some(s => has(s.code) || has(s.name))",
+                  "    || (d.counters || []).some(c => has(c.code) || has(c.name));",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị trả về đều khớp keyword\", () => pm.expect(data.items.every(match)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=HCM-Q01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "description": "Cần có màn hình trung tâm / màn hình quầy gán quầy HCM-Q01 (dữ liệu seed)."
+          }
+        },
+        {
+          "name": "15 - Keyword không có kết quả",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Không có kết quả\", () => {",
+                  "    pm.expect(data.items.length).to.eql(0);",
+                  "    pm.expect(data.totalItems).to.eql(0);",
+                  "    pm.expect(data.totalPages).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=zzzz_khong_ton_tai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "zzzz_khong_ton_tai"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "16 - Keyword chỉ có khoảng trắng (bị bỏ qua)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Keyword rỗng coi như không lọc\", () => pm.expect(data.totalItems).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=%20%20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "%20%20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "17 - Lỗi: keyword dài hơn 255 ký tự",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (keyword tối đa 255 ký tự)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "18 - Lọc trạng thái: Active (status=1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị đều Active\", () => pm.expect(data.items.every(d => d.status === 1)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?status=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "19 - Lọc trạng thái: Inactive (status=0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị đều Inactive\", () => pm.expect(data.items.every(d => d.status === 0)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?status=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "20 - Lọc kết nối: Online (connectionStatus=1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị đều Online và còn trong ngưỡng 60 giây\", () => {",
+                  "    const cutoff = Date.now() - 60 * 1000;",
+                  "    pm.expect(data.items.every(d => d.connectionStatus === 1 && d.lastHeartbeatAt !== null",
+                  "        && new Date(d.lastHeartbeatAt).getTime() >= cutoff - 5000)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?connectionStatus=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "connectionStatus",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Cần heartbeat còn mới: chạy lại câu UPDATE làm mới LastHeartbeatAt nếu test này đỏ."
+          }
+        },
+        {
+          "name": "21 - Lọc kết nối: Offline (connectionStatus=0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Có kết quả\", () => pm.expect(data.items.length).to.be.above(0));",
+                  "pm.test(\"Mọi thiết bị đều Offline (null hoặc quá 60 giây)\", () => {",
+                  "    const cutoff = Date.now() - 60 * 1000;",
+                  "    pm.expect(data.items.every(d => d.connectionStatus === 0",
+                  "        && (d.lastHeartbeatAt === null || new Date(d.lastHeartbeatAt).getTime() < cutoff + 5000))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?connectionStatus=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "connectionStatus",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "22 - Kết hợp: keyword + status + connectionStatus",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Mọi thiết bị thỏa cả 3 điều kiện\", () => {",
+                  "    pm.expect(data.items.every(d => d.status === 1 && d.connectionStatus === 1",
+                  "        && (d.code + d.name + (d.ipAddress || \"\")).toLowerCase().includes(\"hcm\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=HCM&status=1&connectionStatus=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "HCM"
+                },
+                {
+                  "key": "status",
+                  "value": "1"
+                },
+                {
+                  "key": "connectionStatus",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "23 - Kết hợp: lọc + phân trang",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Tối đa 2 dòng, totalItems >= số dòng\", () => {",
+                  "    pm.expect(data.items.length).to.be.at.most(2);",
+                  "    pm.expect(data.totalItems).to.be.at.least(data.items.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=HCM&page=1&pageSize=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "HCM"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "24 - Lỗi: status không phải số",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (sai kiểu dữ liệu)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?status=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "25 - Lỗi: connectionStatus không phải số",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (sai kiểu dữ liệu)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?connectionStatus=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "connectionStatus",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "26 - Phân quyền đơn vị: không thấy thiết bị của đơn vị khác",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Không có thiết bị nào của đơn vị khác (HN-DEV...)\", () => {",
+                  "    pm.expect(data.items.length).to.eql(0);",
+                  "    pm.expect(data.totalItems).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?keyword=HN-DEV",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "HN-DEV"
+                }
+              ]
+            },
+            "description": "Tài khoản đăng nhập thuộc tt-hcm; thiết bị HN-DEV01.. thuộc tt-hn (dữ liệu seed)."
+          }
+        },
+        {
+          "name": "27 - Phân quyền đơn vị: mọi thiết bị đều cùng một đơn vị",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const data = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + PagedResponse\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(data).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalItems\", \"totalPages\");",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Mỗi thiết bị có đủ trường hiển thị\", () => {",
+                  "    data.items.forEach(d => {",
+                  "        pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "            \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Tất cả thiết bị cùng unitCode\", () => {",
+                  "    pm.expect(data.items.length).to.be.above(0);",
+                  "    pm.expect(data.items.every(d => d.unitCode === data.items[0].unitCode)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices?pageSize=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "28 - Lỗi: không có token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ],
+      "description": "GET /api/devices"
+    },
+    {
+      "name": "Device - Chi tiết",
+      "item": [
+        {
+          "name": "01 - Thành công: màn hình trung tâm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + đủ trường\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "        \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    pm.expect(d.services).to.be.an(\"array\");",
+                  "    pm.expect(d.counters).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"connectionStatus chỉ là 0 hoặc 1\", () => pm.expect([0, 1]).to.include(d.connectionStatus));",
+                  "pm.test(\"Code khớp với :code gửi lên\", () => pm.expect(d.code).to.eql(pm.request.url.variables.get(\"code\")));",
+                  "",
+                  "pm.test(\"Màn hình trung tâm: có quầy, không có dịch vụ, ShowQueue là boolean\", () => {",
+                  "    pm.expect(d.type).to.eql(0);",
+                  "    pm.expect(d.counters.length).to.be.above(0);",
+                  "    pm.expect(d.services.length).to.eql(0);",
+                  "    pm.expect(d.showQueue).to.be.a(\"boolean\");",
+                  "});",
+                  "pm.test(\"Dịch vụ/quầy chỉ trả mã và tên\", () => {",
+                  "    d.counters.forEach(c => pm.expect(Object.keys(c).sort()).to.eql([\"code\", \"name\"]));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DEV01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "02 - Thành công: màn hình quầy (đúng 1 quầy)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + đủ trường\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "        \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    pm.expect(d.services).to.be.an(\"array\");",
+                  "    pm.expect(d.counters).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"connectionStatus chỉ là 0 hoặc 1\", () => pm.expect([0, 1]).to.include(d.connectionStatus));",
+                  "pm.test(\"Code khớp với :code gửi lên\", () => pm.expect(d.code).to.eql(pm.request.url.variables.get(\"code\")));",
+                  "",
+                  "pm.test(\"Màn hình quầy: đúng 1 quầy, không có dịch vụ, ShowQueue là boolean\", () => {",
+                  "    pm.expect(d.type).to.eql(1);",
+                  "    pm.expect(d.counters.length).to.eql(1);",
+                  "    pm.expect(d.services.length).to.eql(0);",
+                  "    pm.expect(d.showQueue).to.be.a(\"boolean\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DEV02"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "03 - Thành công: kiosk (nhiều dịch vụ)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + đủ trường\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "        \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    pm.expect(d.services).to.be.an(\"array\");",
+                  "    pm.expect(d.counters).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"connectionStatus chỉ là 0 hoặc 1\", () => pm.expect([0, 1]).to.include(d.connectionStatus));",
+                  "pm.test(\"Code khớp với :code gửi lên\", () => pm.expect(d.code).to.eql(pm.request.url.variables.get(\"code\")));",
+                  "",
+                  "pm.test(\"Kiosk: có dịch vụ, không có quầy, ShowQueue = null\", () => {",
+                  "    pm.expect(d.type).to.eql(2);",
+                  "    pm.expect(d.services.length).to.be.above(0);",
+                  "    pm.expect(d.counters.length).to.eql(0);",
+                  "    pm.expect(d.showQueue).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DEV03"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "04 - Thành công: thiết bị đánh giá",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + đủ trường\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "        \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    pm.expect(d.services).to.be.an(\"array\");",
+                  "    pm.expect(d.counters).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"connectionStatus chỉ là 0 hoặc 1\", () => pm.expect([0, 1]).to.include(d.connectionStatus));",
+                  "pm.test(\"Code khớp với :code gửi lên\", () => pm.expect(d.code).to.eql(pm.request.url.variables.get(\"code\")));",
+                  "",
+                  "pm.test(\"Thiết bị đánh giá: có dịch vụ, không có quầy, ShowQueue = null\", () => {",
+                  "    pm.expect(d.type).to.eql(3);",
+                  "    pm.expect(d.services.length).to.be.above(0);",
+                  "    pm.expect(d.counters.length).to.eql(0);",
+                  "    pm.expect(d.showQueue).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DEV04"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "05 - Thiết bị chưa từng kết nối (Offline)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + đủ trường\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "        \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    pm.expect(d.services).to.be.an(\"array\");",
+                  "    pm.expect(d.counters).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"connectionStatus chỉ là 0 hoặc 1\", () => pm.expect([0, 1]).to.include(d.connectionStatus));",
+                  "pm.test(\"Code khớp với :code gửi lên\", () => pm.expect(d.code).to.eql(pm.request.url.variables.get(\"code\")));",
+                  "",
+                  "pm.test(\"Chưa có heartbeat và IP: lastHeartbeatAt = null, ipAddress = null, Offline\", () => {",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "    pm.expect(d.ipAddress).to.be.null;",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DEV05"
+                }
+              ]
+            },
+            "description": "Dữ liệu seed: thiết bị số 5 của mỗi đơn vị chưa từng kết nối."
+          }
+        },
+        {
+          "name": "06 - Thiết bị bị vô hiệu hóa (Inactive)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"Cấu trúc ApiResponse + đủ trường\", () => {",
+                  "    pm.expect(json.status).to.eql(200);",
+                  "    pm.expect(d).to.include.keys(\"code\", \"unitCode\", \"name\", \"type\", \"status\", \"ipAddress\", \"volume\",",
+                  "        \"showQueue\", \"connectionStatus\", \"lastHeartbeatAt\", \"createdAt\", \"services\", \"counters\");",
+                  "    pm.expect(d.services).to.be.an(\"array\");",
+                  "    pm.expect(d.counters).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"connectionStatus chỉ là 0 hoặc 1\", () => pm.expect([0, 1]).to.include(d.connectionStatus));",
+                  "pm.test(\"Code khớp với :code gửi lên\", () => pm.expect(d.code).to.eql(pm.request.url.variables.get(\"code\")));",
+                  "",
+                  "pm.test(\"Status = Inactive (0)\", () => pm.expect(d.status).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DEV07"
+                }
+              ]
+            },
+            "description": "Dữ liệu seed: thiết bị số 7 của mỗi đơn vị là Inactive."
+          }
+        },
+        {
+          "name": "07 - Lỗi: mã không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 404\", () => pm.expect(json.status).to.eql(404));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Không tìm thấy thiết bị\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "KHONG-TON-TAI"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "08 - Lỗi: sai hoa thường (mã phân biệt hoa thường)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 404\", () => pm.expect(json.status).to.eql(404));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Không tìm thấy thiết bị\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "hcm-dev01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "09 - Phân quyền đơn vị: thiết bị của đơn vị khác trả 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 404\", () => pm.expect(json.status).to.eql(404));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Không tìm thấy thiết bị\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HN-DEV01"
+                }
+              ]
+            },
+            "description": "HN-DEV01 thuộc tt-hn, tài khoản đăng nhập thuộc tt-hcm nên không được xem."
+          }
+        },
+        {
+          "name": "10 - Lỗi: không có token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-DEV01"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ],
+      "description": "GET /api/devices/:code"
+    },
+    {
+      "name": "Device - Tạo mới",
+      "item": [
+        {
+          "name": "01 - Thành công: kiosk nhiều dịch vụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"Kiosk: 2 dịch vụ, 0 quầy, ShowQueue = null\", () => {",
+                  "    pm.expect(d.type).to.eql(2);",
+                  "    pm.expect(d.services.map(s => s.code).sort()).to.eql([\"HCM-DV01\", \"HCM-DV02\"]);",
+                  "    pm.expect(d.counters.length).to.eql(0);",
+                  "    pm.expect(d.showQueue).to.be.null;",
+                  "});",
+                  "pm.test(\"Giá trị gửi lên được lưu đúng\", () => {",
+                  "    pm.expect(d.volume).to.eql(60);",
+                  "    pm.expect(d.ipAddress).to.eql(\"192.168.50.10\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-kiosk-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Tài khoản đăng nhập thuộc tt-hcm nên thiết bị được tạo vào tt-hcm."
+          }
+        },
+        {
+          "name": "02 - Thành công: thiết bị đánh giá nhiều dịch vụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"Thiết bị đánh giá: có dịch vụ, không có quầy, ShowQueue = null\", () => {",
+                  "    pm.expect(d.type).to.eql(3);",
+                  "    pm.expect(d.services.length).to.eql(2);",
+                  "    pm.expect(d.counters.length).to.eql(0);",
+                  "    pm.expect(d.showQueue).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-fb-{{$timestamp}}\",\n  \"name\": \"Thiết bị đánh giá test\",\n  \"type\": 3,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "03 - Thành công: màn hình quầy 1 quầy, tắt hiển thị hàng đợi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"Màn hình quầy: 1 quầy, 0 dịch vụ, ShowQueue = false\", () => {",
+                  "    pm.expect(d.type).to.eql(1);",
+                  "    pm.expect(d.counters.map(c => c.code)).to.eql([\"HCM-Q01\"]);",
+                  "    pm.expect(d.services.length).to.eql(0);",
+                  "    pm.expect(d.showQueue).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-cs-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 1,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": [\n    \"HCM-Q01\"\n  ],\n  \"showQueue\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "04 - Thành công: màn hình trung tâm nhiều quầy, không gửi showQueue (mặc định bật)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"Màn hình trung tâm: 3 quầy, 0 dịch vụ, ShowQueue mặc định = true\", () => {",
+                  "    pm.expect(d.type).to.eql(0);",
+                  "    pm.expect(d.counters.length).to.eql(3);",
+                  "    pm.expect(d.services.length).to.eql(0);",
+                  "    pm.expect(d.showQueue).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-ctr-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 0,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": [\n    \"HCM-Q01\",\n    \"HCM-Q02\",\n    \"HCM-Q03\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 - Thành công: màn hình trung tâm gửi showQueue = false",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"ShowQueue = false được lưu\", () => pm.expect(d.showQueue).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-ctr2-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 0,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": [\n    \"HCM-Q01\",\n    \"HCM-Q02\"\n  ],\n  \"showQueue\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "06 - Thành công: chỉ gửi trường bắt buộc (dùng giá trị mặc định)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"Mặc định: Active, volume 50, không có IP\", () => {",
+                  "    pm.expect(d.status).to.eql(1);",
+                  "    pm.expect(d.volume).to.eql(50);",
+                  "    pm.expect(d.ipAddress).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-min-{{$timestamp}}\",\n  \"name\": \"Thiết bị tối thiểu\",\n  \"type\": 2,\n  \"serviceCodes\": [\n    \"HCM-DV01\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "07 - Thành công: tên có khoảng trắng đầu/cuối được cắt (trim)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"Name đã được trim\", () => pm.expect(d.name).to.eql(\"Thiết bị có khoảng trắng\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-trim-{{$timestamp}}\",\n  \"name\": \"   Thiết bị có khoảng trắng   \",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "08 - Thành công: trạng thái Inactive",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"Status = Inactive (0)\", () => pm.expect(d.status).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-inact-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 0,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "09 - Thành công: không gán IP (null)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"ipAddress = null\", () => pm.expect(d.ipAddress).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-noip-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": null,\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10 - Thành công: dịch vụ trùng mã trong danh sách (được gộp)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"Các mã trùng được gộp thành 1 dịch vụ\", () => pm.expect(d.services.length).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-dup-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV01\",\n    \" HCM-DV01 \"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "11 - Bảo mật: client gửi unitCode của đơn vị khác (bị bỏ qua)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const d = json.data;",
+                  "pm.test(\"ApiResponse: status 201 + message\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.message).to.eql(\"Tạo thiết bị thành công\");",
+                  "});",
+                  "pm.test(\"Code được tạo đúng định dạng\", () => pm.expect(d.code).to.match(/^test-/));",
+                  "pm.test(\"Thiết bị mới chưa kết nối: Offline, chưa có heartbeat\", () => {",
+                  "    pm.expect(d.connectionStatus).to.eql(0);",
+                  "    pm.expect(d.lastHeartbeatAt).to.be.null;",
+                  "});",
+                  "pm.test(\"Có createdAt\", () => pm.expect(d.createdAt).to.be.a(\"string\"));",
+                  "pm.test(\"unitCode lấy theo token: tt-hcm\", () => pm.expect(d.unitCode).to.eql(\"tt-hcm\"));",
+                  "",
+                  "pm.test(\"Thiết bị vẫn thuộc đơn vị của tài khoản, không theo unitCode trong body\", () => {",
+                  "    pm.expect(d.unitCode).to.eql(\"tt-hcm\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-ign-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": [],\n  \"unitCode\": \"tt-hn\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Request không có trường unitCode; giá trị gửi thêm phải bị bỏ qua."
+          }
+        },
+        {
+          "name": "12 - Lỗi: thiếu code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (validate dữ liệu đầu vào)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "13 - Lỗi: code chứa ký tự không hợp lệ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (validate dữ liệu đầu vào)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"ab c!\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14 - Lỗi: code dài hơn 50 ký tự",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (validate dữ liệu đầu vào)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "15 - Lỗi: thiếu name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (validate dữ liệu đầu vào)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-{{$timestamp}}\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "16 - Lỗi: name dài hơn 100 ký tự",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (validate dữ liệu đầu vào)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-{{$timestamp}}\",\n  \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "17 - Lỗi: volume > 100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (validate dữ liệu đầu vào)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 101,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "18 - Lỗi: volume < 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (validate dữ liệu đầu vào)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": -1,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "19 - Lỗi: type không hợp lệ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (validate dữ liệu đầu vào)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 9,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "20 - Lỗi: status không hợp lệ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (validate dữ liệu đầu vào)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 5,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "21 - Lỗi: địa chỉ IP sai định dạng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Địa chỉ IP không hợp lệ\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-badip-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"999.1.1.1\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "22 - Lỗi: địa chỉ IP là chữ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Địa chỉ IP không hợp lệ\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-badip2-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"khong-phai-ip\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "23 - Lỗi: mã thiết bị đã tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 409\", () => pm.expect(json.status).to.eql(409));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Mã thiết bị đã tồn tại\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"HCM-DEV01\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Dùng thiết bị HCM-DEV01 có sẵn từ dữ liệu seed."
+          }
+        },
+        {
+          "name": "24 - Lỗi: mã trùng với thiết bị của đơn vị khác",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 409\", () => pm.expect(json.status).to.eql(409));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Mã thiết bị đã tồn tại\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"HN-DEV01\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã thiết bị là khóa chính toàn hệ thống nên trùng với đơn vị khác vẫn bị từ chối."
+          }
+        },
+        {
+          "name": "25 - Lỗi: màn hình trung tâm không có quầy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Màn hình trung tâm phải gán ít nhất 1 quầy\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-r1-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 0,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "26 - Lỗi: màn hình trung tâm có gán dịch vụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Màn hình trung tâm không được gán dịch vụ\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-r2-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 0,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\"\n  ],\n  \"counterCodes\": [\n    \"HCM-Q01\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "27 - Lỗi: màn hình quầy gán 2 quầy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Màn hình quầy chỉ được gán đúng 1 quầy\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-r3-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 1,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": [\n    \"HCM-Q01\",\n    \"HCM-Q02\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "28 - Lỗi: màn hình quầy không có quầy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Màn hình quầy chỉ được gán đúng 1 quầy\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-r4-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 1,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "29 - Lỗi: màn hình quầy có gán dịch vụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Màn hình quầy không được gán dịch vụ\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-r5-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 1,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\"\n  ],\n  \"counterCodes\": [\n    \"HCM-Q01\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "30 - Lỗi: kiosk không có dịch vụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Loại thiết bị này phải gán ít nhất 1 dịch vụ\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-r6-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "31 - Lỗi: kiosk có gán quầy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Loại thiết bị này không được gán quầy\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-r7-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\"\n  ],\n  \"counterCodes\": [\n    \"HCM-Q01\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "32 - Lỗi: thiết bị đánh giá không có dịch vụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Loại thiết bị này phải gán ít nhất 1 dịch vụ\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-r8-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 3,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "33 - Lỗi: thiết bị đánh giá có gán quầy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Loại thiết bị này không được gán quầy\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-r9-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 3,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\"\n  ],\n  \"counterCodes\": [\n    \"HCM-Q01\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "34 - Lỗi: kiosk gửi showQueue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Chỉ màn hình trung tâm và màn hình quầy mới có tùy chọn hiển thị hàng đợi\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-sq1-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": [],\n  \"showQueue\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "35 - Lỗi: thiết bị đánh giá gửi showQueue = false",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Chỉ màn hình trung tâm và màn hình quầy mới có tùy chọn hiển thị hàng đợi\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-sq2-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 3,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": [],\n  \"showQueue\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "36 - Lỗi: dịch vụ không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 404\", () => pm.expect(json.status).to.eql(404));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Không tìm thấy dịch vụ: DV-KHONG-CO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-nf1-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"DV-KHONG-CO\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "37 - Lỗi: quầy không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 404\", () => pm.expect(json.status).to.eql(404));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Không tìm thấy quầy: Q-KHONG-CO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-nf2-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 1,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": [\n    \"Q-KHONG-CO\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "38 - Lỗi: dịch vụ thuộc đơn vị khác",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Dịch vụ/quầy phải thuộc cùng đơn vị với thiết bị\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-unit1-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HN-DV01\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "HN-DV01 thuộc tt-hn, tài khoản đăng nhập thuộc tt-hcm (dữ liệu seed)."
+          }
+        },
+        {
+          "name": "39 - Lỗi: quầy thuộc đơn vị khác",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ApiResponse status = 400\", () => pm.expect(json.status).to.eql(400));",
+                  "pm.test(\"Message đúng\", () => pm.expect(json.message).to.eql(\"Dịch vụ/quầy phải thuộc cùng đơn vị với thiết bị\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-unit2-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 1,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [],\n  \"counterCodes\": [\n    \"HN-Q01\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "HN-Q01 thuộc tt-hn, tài khoản đăng nhập thuộc tt-hcm (dữ liệu seed)."
+          }
+        },
+        {
+          "name": "40 - Lỗi: body rỗng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "41 - Lỗi: không có token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "devices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"test-auth-{{$timestamp}}\",\n  \"name\": \"Thiết bị test\",\n  \"type\": 2,\n  \"status\": 1,\n  \"ipAddress\": \"192.168.50.10\",\n  \"volume\": 60,\n  \"serviceCodes\": [\n    \"HCM-DV01\",\n    \"HCM-DV02\"\n  ],\n  \"counterCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ],
+      "description": "POST /api/devices"
+    }
+  ]
+}

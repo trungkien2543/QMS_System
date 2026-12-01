@@ -5,10 +5,10 @@ namespace QMS_System.Models
 {
     public enum DeviceType
     {
-        CenterScreen = 0,    
-        CounterScreen = 1,   
-        Kiosk = 2,           
-        FeedbackDevice = 3   
+        CenterScreen = 0,
+        CounterScreen = 1,
+        Kiosk = 2,
+        FeedbackDevice = 3
     }
 
     public enum DeviceStatus
@@ -16,6 +16,7 @@ namespace QMS_System.Models
         Inactive = 0,
         Active = 1
     }
+
     public class Device
     {
         [Required(ErrorMessage = "Mã thiết bị không được để trống")]
@@ -36,7 +37,17 @@ namespace QMS_System.Models
 
         public DeviceStatus Status { get; set; } = DeviceStatus.Active;
 
+        [StringLength(45)] // đủ cho IPv6
+        public string? IpAddress { get; set; }
+
+        [Range(0, 100, ErrorMessage = "Âm lượng phải từ 0 đến 100")]
+        public int Volume { get; set; } = 50;
+
+        // Chỉ dành cho màn hình trung tâm và màn hình quầy
+        public bool? ShowQueue { get; set; }
+
         public DateTimeOffset? LastHeartbeatAt { get; set; }
+
         public DateTimeOffset CreatedAt { get; set; }
 
         public ICollection<Counter> Counters { get; set; } = new List<Counter>();

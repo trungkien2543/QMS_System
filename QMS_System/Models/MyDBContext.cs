@@ -102,6 +102,8 @@ namespace QMS_System.Models
             {
                 b.HasKey(x => x.Code);
 
+                b.HasIndex(x => x.IpAddress);
+
                 b.HasOne(x => x.Unit)
                  .WithMany(u => u.Devices)
                  .HasForeignKey(x => x.UnitCode)
@@ -117,9 +119,14 @@ namespace QMS_System.Models
 
                 b.Property(x => x.Type).HasConversion<int>();
                 b.Property(x => x.Status).HasConversion<int>();
+                b.Property(x => x.Volume).HasDefaultValue(50);
                 b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
 
-                b.ToTable(t => t.HasCheckConstraint("CK_Device_Type", "\"Type\" IN (0, 1, 2, 3)"));
+                b.ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_Device_Type", "\"Type\" IN (0, 1, 2, 3)");
+                    t.HasCheckConstraint("CK_Device_Volume", "\"Volume\" BETWEEN 0 AND 100");
+                });
             });
 
             modelBuilder.Entity<Counter>(b =>

@@ -13,6 +13,6 @@ namespace QMS_System.Services.Interfaces
 
         Task<CounterDetailResponse> GetCounterDetailAsync(string code, string unitCode);
 
-        Task<PagedResponse<CounterTicketResponse>> GetCounterTicketsAsync(string code, CounterTicketListRequest request, string unitCode);
+        Task<PagedResponse<CounterTicketResponse>> GetCounterTicketsAsync(string code, PagingRequest request, string unitCode);
     }
 }

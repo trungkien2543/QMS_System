@@ -2,7 +2,7 @@
 
 namespace QMS_System.ViewModels.Service
 {
-    public class ServiceTicketFilterRequest
+    public class ServiceTicketFilterRequest : PagingRequest
     {
         // Tìm trên: số thứ tự, mã quầy, tên quầy, tên người xử lý
         public string? Keyword { get; set; }
@@ -16,8 +16,5 @@ namespace QMS_System.ViewModels.Service
         // Thời gian xử lý (theo thời điểm bắt đầu xử lý)
         public DateTimeOffset? HandlingFrom { get; set; }
         public DateTimeOffset? HandlingTo { get; set; }
-
-        public int Page { get; set; } = 1;
-        public int PageSize { get; set; } = 20;
     }
 }

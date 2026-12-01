@@ -24,6 +24,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet]
+        [Authorize(Policy = Permissions.ServicePermission.View)]
         public async Task<ActionResult<ApiResponse<PagedResponse<ServiceListResponse>>>> GetList(
             [FromQuery] ServiceListRequest request)
         {
@@ -32,6 +33,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet("{code}")]
+        [Authorize(Policy = Permissions.ServicePermission.View)]
         public async Task<ActionResult<ApiResponse<ServiceDetailResponse>>> GetDetail(
             string code, [FromQuery] ServiceTicketFilterRequest filter)
         {

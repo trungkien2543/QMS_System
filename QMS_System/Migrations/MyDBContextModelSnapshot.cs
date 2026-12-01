@@ -319,6 +319,10 @@ namespace QMS_System.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)");
+
                     b.Property<DateTimeOffset?>("LastHeartbeatAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -326,6 +330,9 @@ namespace QMS_System.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<bool?>("ShowQueue")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -338,13 +345,22 @@ namespace QMS_System.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<int>("Volume")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(50);
+
                     b.HasKey("Code");
+
+                    b.HasIndex("IpAddress");
 
                     b.HasIndex("UnitCode");
 
                     b.ToTable("Devices", t =>
                         {
                             t.HasCheckConstraint("CK_Device_Type", "\"Type\" IN (0, 1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_Device_Volume", "\"Volume\" BETWEEN 0 AND 100");
                         });
                 });
 
@@ -654,7 +670,7 @@ namespace QMS_System.Migrations
 
                     b.HasIndex("CounterCode", "EndedAt");
 
-                    b.ToTable("TicketHandling");
+                    b.ToTable("TicketHandling", (string)null);
                 });
 
             modelBuilder.Entity("QMS_System.Models.Unit", b =>
