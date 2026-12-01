@@ -45,5 +45,29 @@ namespace QMS_System.Controllers
             return StatusCode(StatusCodes.Status201Created,
                 ApiResponse<DeviceResponse>.Ok(result, "Tạo thiết bị thành công", StatusCodes.Status201Created));
         }
+
+        [HttpPut("{code}")]
+        [Authorize(Policy = Permissions.DevicePermission.Update)]
+        public async Task<ActionResult<ApiResponse<DeviceResponse>>> Update(string code, [FromBody] UpdateDeviceRequest request)
+        {
+            var result = await _deviceSvc.UpdateAsync(User.GetUnitCode(), code, request);
+            return Ok(ApiResponse<DeviceResponse>.Ok(result, "Cập nhật thiết bị thành công"));
+        }
+
+        [HttpPut("volume")]
+        [Authorize(Policy = Permissions.DevicePermission.Update)]
+        public async Task<ActionResult<ApiResponse<int>>> UpdateVolume([FromBody] UpdateDeviceVolumeRequest request)
+        {
+            var updated = await _deviceSvc.UpdateVolumeAsync(User.GetUnitCode(), request);
+            return Ok(ApiResponse<int>.Ok(updated, $"Đã cập nhật âm lượng cho {updated} thiết bị"));
+        }
+
+        [HttpDelete("{code}")]
+        [Authorize(Policy = Permissions.DevicePermission.Delete)]
+        public async Task<ActionResult<ApiResponse<object>>> Delete(string code)
+        {
+            await _deviceSvc.DeleteAsync(User.GetUnitCode(), code);
+            return Ok(ApiResponse<object>.Ok(null, "Xóa thiết bị thành công"));
+        }
     }
 }

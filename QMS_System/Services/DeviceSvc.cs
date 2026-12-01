@@ -127,12 +127,115 @@ namespace QMS_System.Services
             SetConnectionStatus(response, GetCutoff());
             return response;
         }
+        public async Task<DeviceResponse> UpdateAsync(string unitCode, string code, UpdateDeviceRequest request)
+        {
+            var device = await _context.Devices
+                .Include(x => x.Services)
+                .Include(x => x.Counters)
+                .FirstOrDefaultAsync(x => x.Code == code && x.UnitCode == unitCode)
+                ?? throw new NotFoundException("Không tìm thấy thiết bị");
+
+            // Giá trị sau khi cập nhật: trường nào không gửi thì lấy giá trị hiện tại
+            var type = request.Type ?? device.Type;
+
+            if (request.Name != null && string.IsNullOrWhiteSpace(request.Name))
+                throw new BadRequestException("Tên thiết bị không được để trống");
+
+            // ShowQueue: màn hình không gửi thì giữ nguyên (mặc định true nếu trước đó null)
+            var showQueue = ResolveShowQueueOnUpdate(type, request.ShowQueue, device.ShowQueue);
+
+            // Chỉ kiểm tra & gán lại quầy/dịch vụ khi có thay đổi liên quan
+            var relationsChanged = request.Type.HasValue && request.Type != device.Type
+                || request.ServiceCodes != null
+                || request.CounterCodes != null;
+
+            if (relationsChanged)
+            {
+                var serviceCodes = request.ServiceCodes ?? device.Services.Select(x => x.Code).ToList();
+                var counterCodes = request.CounterCodes ?? device.Counters.Select(x => x.Code).ToList();
+
+                ValidateAssignmentByType(type, serviceCodes, counterCodes);
+
+                var (services, counters) = await ResolveRelationsAsync(unitCode, serviceCodes, counterCodes);
+
+                device.Services.Clear();
+                foreach (var s in services) device.Services.Add(s);
+
+                device.Counters.Clear();
+                foreach (var c in counters) device.Counters.Add(c);
+            }
+
+            var statusChanged = request.Status.HasValue && request.Status != device.Status;
+
+            // Map
+            if (request.Name != null) device.Name = request.Name.Trim();
+            if (request.IpAddress != null) device.IpAddress = NormalizeIp(request.IpAddress);
+            if (request.Volume.HasValue) device.Volume = request.Volume.Value;
+            if (request.Status.HasValue) device.Status = request.Status.Value;
+
+            device.Type = type;
+            device.ShowQueue = showQueue;
+
+            // Đổi trạng thái thì buộc thiết bị đang đăng nhập phải đăng xuất
+            if (statusChanged)
+                LogoutDevice(device);
+
+            await _context.SaveChangesSafeAsync();
+
+            var response = _mapper.Map<DeviceResponse>(device);
+            SetConnectionStatus(response, GetCutoff());
+            return response;
+        }
+
+        public async Task DeleteAsync(string unitCode, string code)
+        {
+            var device = await _context.Devices
+                .FirstOrDefaultAsync(x => x.Code == code && x.UnitCode == unitCode)
+                ?? throw new NotFoundException("Không tìm thấy thiết bị");
+
+            // Các dòng trong bảng DeviceCounter, DeviceService được xóa theo thiết bị
+            _context.Devices.Remove(device);
+            await _context.SaveChangesSafeAsync();
+
+
+        }
+
+        public async Task<int> UpdateVolumeAsync(string unitCode, UpdateDeviceVolumeRequest request)
+        {
+            var codes = Distinct(request.Codes);
+
+            if (codes.Count == 0)
+                throw new BadRequestException("Phải chọn ít nhất 1 thiết bị");
+
+            var devices = await _context.Devices
+                .Where(x => x.UnitCode == unitCode && codes.Contains(x.Code))
+                .ToListAsync();
+
+            var missing = codes.Except(devices.Select(x => x.Code)).ToList();
+            if (missing.Count > 0)
+                throw new NotFoundException($"Không tìm thấy thiết bị: {string.Join(", ", missing)}");
+
+            foreach (var device in devices)
+                device.Volume = request.Volume;
+
+            await _context.SaveChangesSafeAsync();
+
+            return devices.Count;
+        }
+
 
         // ---------- private ----------
 
+        private static void LogoutDevice(Device device)
+        {
+            device.LastHeartbeatAt = null;
+        }
+
+        // Lấy ra thời gian giới hạn được cho là còn kết nối
         private static DateTimeOffset GetCutoff() =>
             DateTimeOffset.UtcNow.AddSeconds(-OfflineAfterSeconds);
 
+        // Set trạng thái kết nối dựa trên thời gian lần cuối thiết bị kết nối với server
         private static void SetConnectionStatus(DeviceResponse item, DateTimeOffset cutoff)
         {
             item.ConnectionStatus = item.LastHeartbeatAt != null && item.LastHeartbeatAt >= cutoff
@@ -140,9 +243,11 @@ namespace QMS_System.Services
                 : DeviceConnectionStatus.Offline;
         }
 
+        // Lọc các mã trùng trong danh sách code ng dùng gửi
         private static List<string> Distinct(List<string> codes) =>
             codes.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct().ToList();
 
+        // Kiểm tra định dạng IP
         private static string? NormalizeIp(string? ip)
         {
             if (string.IsNullOrWhiteSpace(ip)) return null;
@@ -153,6 +258,7 @@ namespace QMS_System.Services
             return parsed.ToString();
         }
 
+        // Hàm kiểm tra logic nghiệp vụ cho công tắc hiển thị hàng đợi
         private static bool? ResolveShowQueue(DeviceType type, bool? showQueue)
         {
             var isScreen = type == DeviceType.CenterScreen || type == DeviceType.CounterScreen;
@@ -165,6 +271,7 @@ namespace QMS_System.Services
             return null;
         }
 
+        // Hàm kiểm tra logic nghiệp vụ theo từng loại thiết bị
         private static void ValidateAssignmentByType(
             DeviceType type, List<string> serviceCodes, List<string> counterCodes)
         {
@@ -200,6 +307,7 @@ namespace QMS_System.Services
             }
         }
 
+        // Hàm kiểm tra danh sách quầy và dịch vụ mà ng dùng gửi có tồn tại và đúng unit không
         private async Task<(List<Service> Services, List<Counter> Counters)> ResolveRelationsAsync(
             string unitCode, List<string> serviceCodes, List<string> counterCodes)
         {
@@ -221,6 +329,23 @@ namespace QMS_System.Services
                 throw new BadRequestException("Dịch vụ/quầy phải thuộc cùng đơn vị với thiết bị");
 
             return (services, counters);
+        }
+
+        // Kiểm tra việc hiển thị hàng đợi có đúng khi cập nhật không
+        private static bool? ResolveShowQueueOnUpdate(DeviceType type, bool? requested, bool? current)
+        {
+            var isScreen = type == DeviceType.CenterScreen || type == DeviceType.CounterScreen;
+
+            // Có gửi giá trị: kiểm tra như lúc tạo (không phải màn hình mà gửi thì báo lỗi)
+            if (requested.HasValue)
+                return ResolveShowQueue(type, requested);
+
+            // Không gửi và không phải màn hình: không có tùy chọn này
+            if (!isScreen)
+                return null;
+
+            // Không gửi và là màn hình: giữ giá trị cũ, chưa có thì mặc định bật
+            return current ?? true;
         }
     }
 }
