@@ -20,8 +20,10 @@ namespace QMS_System.Models
         public DbSet<Customer> Customers => Set<Customer>();
         public DbSet<TicketFeedback> TicketFeedbacks => Set<TicketFeedback>();
         public DbSet<Notification> Notifications => Set<Notification>();
-
         public DbSet<TicketHandling> TicketHandlings => Set<TicketHandling>();
+        public DbSet<TicketNumberingRule> TicketNumberingRules => Set<TicketNumberingRule>();
+
+        public DbSet<TicketSequence> TicketSequences => Set<TicketSequence>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -316,6 +318,58 @@ namespace QMS_System.Models
                  .WithMany(a => a.CreatedNotifications)
                  .HasForeignKey(x => x.CreatedByAccountId)
                  .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<TicketNumberingRule>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.Property(x => x.Scope).HasConversion<int>();
+                b.Property(x => x.CodeSource).HasConversion<int>();
+                b.Property(x => x.CodePosition).HasConversion<int>();
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+
+                b.HasOne(x => x.Unit)
+                 .WithOne(u => u.NumberingRule)
+                 .HasForeignKey<TicketNumberingRule>(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.Service)
+                 .WithOne(s => s.NumberingRule)
+                 .HasForeignKey<TicketNumberingRule>(x => x.ServiceCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                // Mỗi đơn vị tối đa 1 quy tắc chung
+                b.HasIndex(x => x.UnitCode)
+                 .IsUnique()
+                 .HasFilter("\"UnitCode\" IS NOT NULL");
+
+                // Mỗi dịch vụ tối đa 1 quy tắc riêng
+                b.HasIndex(x => x.ServiceCode)
+                 .IsUnique()
+                 .HasFilter("\"ServiceCode\" IS NOT NULL");
+
+                b.ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_TicketNumberingRule_Scope",
+                        "(\"Scope\" = 0 AND \"UnitCode\" IS NOT NULL AND \"ServiceCode\" IS NULL) " +
+                        "OR (\"Scope\" = 1 AND \"ServiceCode\" IS NOT NULL AND \"UnitCode\" IS NULL)");
+
+                    t.HasCheckConstraint("CK_TicketNumberingRule_CodeSource",
+                        "(\"CodeSource\" = 1 AND \"ManualCode\" IS NOT NULL) OR (\"CodeSource\" = 0 AND \"ManualCode\" IS NULL)");
+                });
+            });
+
+            modelBuilder.Entity<TicketSequence>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasIndex(x => new { x.RuleId, x.Date }).IsUnique();
+
+                b.HasOne(x => x.Rule)
+                 .WithMany(r => r.Sequences)
+                 .HasForeignKey(x => x.RuleId)
+                 .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }

@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using QMS_System.Models;
 using QMS_System.Services;
 using QMS_System.Services.Interfaces;
@@ -48,6 +47,7 @@ builder.Services.AddScoped<IUnitSvc, UnitSvc>();
 builder.Services.AddScoped<IServiceSvc, ServiceSvc>();
 builder.Services.AddScoped<ICounterSvc, CounterSvc>();
 builder.Services.AddScoped<IDeviceSvc, DeviceSvc>();
+builder.Services.AddScoped<ITicketNumberingRuleSvc, TicketNumberingRuleSvc>();
 
 builder.Services.AddAuthorization(options =>
 {

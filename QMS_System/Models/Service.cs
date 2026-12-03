@@ -48,6 +48,7 @@ namespace QMS_System.Models
         public ICollection<Device> Devices { get; set; } = new List<Device>();   // kiosk cung cấp dịch vụ
         public ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
         public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
+        public TicketNumberingRule? NumberingRule { get; set; }
 
     }
 }

@@ -9,11 +9,17 @@
 -- QUAN TRỌNG: các enum đã đối chiếu với model:
 --   Ticket:        Waiting=0, InProgress=1, Completed=2, Skipped=3, Cancelled=4
 --   TicketHandling: Assigned=0, Called=1, Serving=2, Completed=3, Transferred=4, Skipped=5
+--   TicketNumberingRule: Scope System=0 / Service=1; CodeSource ServiceCode=0 / Manual=1;
+--                        CodePosition Prefix=0 / Suffix=1
 --   CounterOperatingStatus: GIẢ ĐỊNH Offline=0, Processing=1, Closed=2, Paused=3
 --     -> sửa 4 số op_* ở mục 0 nếu thứ tự enum trong code của bạn khác.
 -- PHÂN QUẦY: nhân viên được phân quầy khi cấp tài khoản (Accounts.CounterCode).
 --   Quản trị (ql) không ngồi quầy -> CounterCode = NULL.
 --   Mỗi quầy có 2 nhân viên: ca sáng và ca chiều, thay ca nên không chồng giờ.
+-- ĐÁNH SỐ PHIẾU: theo quy tắc cấp số (mục 1b và 11), định dạng 3 ký tự mã + 5 chữ số:
+--   mỗi đơn vị có 1 quy tắc chung; một số dịch vụ có quy tắc riêng.
+--   Bộ đếm TicketSequences được ghi sẵn theo ngày giờ Việt Nam để số cấp thật
+--   sau khi seed tiếp nối đúng, không trùng số đã seed.
 -- Các enum CHƯA đối chiếu (vẫn là giả định): Device.Status, Customer.Status,
 --   News.Status, Booking.Status, Notification.Status/Channel.
 --   Hãy kiểm tra lại với code trước khi chạy.
@@ -113,12 +119,14 @@ WHERE r."Name" = 'Admin'
 ORDER BY a."Id" LIMIT 1;
 
 -- Dùng đúng mã đơn vị đang có trong DB (tt-hn / tt-hcm, hoa hay thường đều được)
-CREATE TEMP TABLE _units (idx int, code text, prefix text);
+-- sys_code: mã 3 ký tự của quy tắc cấp số chung của đơn vị
+CREATE TEMP TABLE _units (idx int, code text, prefix text, sys_code text);
 -- Chỉ seed cho đơn vị nào đang tồn tại (1 hoặc 2 đơn vị)
 INSERT INTO _units
 SELECT (row_number() OVER (ORDER BY "Code"))::int,
        "Code",
-       CASE WHEN lower("Code") = 'tt-hn' THEN 'HN' ELSE 'HCM' END
+       CASE WHEN lower("Code") = 'tt-hn' THEN 'HN' ELSE 'HCM' END,
+       CASE WHEN lower("Code") = 'tt-hn' THEN 'HNI' ELSE 'HCM' END
 FROM "Units" WHERE lower("Code") IN ('tt-hn', 'tt-hcm');
 
 -- ---------------------------------------------------------------------
@@ -150,6 +158,37 @@ CREATE TEMP TABLE _svc AS
 SELECT row_number() OVER (ORDER BY "Code") AS rn, "Code" AS code, "UnitCode" AS unit_code
 FROM "Services"
 WHERE "UnitCode" IN (SELECT code FROM _units) AND "Status" = 1;
+
+-- ---------------------------------------------------------------------
+-- 1b. QUY TẮC CẤP SỐ
+--     - Mỗi đơn vị: 1 quy tắc chung (Scope = 0, gắn Unit), mã nhập tay, mã đặt đầu,
+--       bắt đầu từ 1. Bỏ qua nếu đơn vị đã có quy tắc chung (ví dụ do DbSeeder tạo).
+--     - Một số dịch vụ có quy tắc riêng (Scope = 1, gắn Service), mã nhập tay.
+--       Mã riêng khác mã chung của đơn vị để số vé không bị trùng giữa hai dãy.
+-- ---------------------------------------------------------------------
+INSERT INTO "TicketNumberingRules"("Scope","UnitCode","ServiceCode","CodeSource","ManualCode","CodePosition","StartNumber","CreatedAt")
+SELECT 0, u.code, NULL, 1, u.sys_code, 0, 1, now()
+FROM _units u
+WHERE NOT EXISTS (SELECT 1 FROM "TicketNumberingRules" r WHERE r."UnitCode" = u.code);
+
+-- (số thứ tự dịch vụ, mã 3 ký tự, vị trí mã: 0 đầu / 1 cuối, số bắt đầu)
+CREATE TEMP TABLE _svc_rule_codes (n int, code text, pos int, start_no int);
+INSERT INTO _svc_rule_codes VALUES
+ (1, 'CCD', 0, 1),
+ (2, 'KSI', 0, 1),
+ (3, 'KHN', 0, 100),
+ (5, 'LLT', 1, 1),
+ (6, 'CTH', 0, 1),
+ (9, 'GPX', 1, 1),
+ (11, 'DKD', 0, 1),
+ (14, 'GPL', 0, 1);
+
+INSERT INTO "TicketNumberingRules"("Scope","UnitCode","ServiceCode","CodeSource","ManualCode","CodePosition","StartNumber","CreatedAt")
+SELECT 1, NULL, sv."Code", 1, rc.code, rc.pos, rc.start_no, now()
+FROM "Services" sv
+JOIN _units u ON u.code = sv."UnitCode"
+JOIN _svc_rule_codes rc ON sv."Code" = u.prefix || '-DV' || lpad(rc.n::text, 2, '0')
+WHERE sv."Status" = 1;
 
 -- ---------------------------------------------------------------------
 -- 2. QUẦY + liên kết quầy-dịch vụ
@@ -415,6 +454,7 @@ INSERT INTO _cfg(k, v) SELECT 'ticket_base', COALESCE(max("Id"), 0) FROM "Ticket
 INSERT INTO _cfg(k, v) SELECT 'handling_base', COALESCE(max("Id"), 0) FROM "TicketHandling";
 
 -- Khách vắng mặt khi được gọi -> Ticket = Skipped, Handling = Skipped
+-- Number tạm là '' và được đánh số theo quy tắc cấp số ở mục 11
 INSERT INTO "Tickets"("Id","Number","Status","ReasonCancelled","IssuedAt","CompletedAt","ServiceCode","BookingId")
 SELECT pg_temp.cfg('ticket_base') + n,
        '',
@@ -573,17 +613,47 @@ WHERE b."Status" = pg_temp.cfg('booking_checked_in')::int
   AND NOT EXISTS (SELECT 1 FROM "Tickets" t WHERE t."BookingId" = b."Id");
 
 -- ---------------------------------------------------------------------
--- 11. ĐÁNH SỐ PHIẾU: <mã dịch vụ ngắn>-<số thứ tự trong ngày>, ví dụ DV01-007
+-- 11. ĐÁNH SỐ PHIẾU THEO QUY TẮC CẤP SỐ
+--     Định dạng 3 ký tự mã + 5 chữ số, ví dụ HCM00007 hoặc 00007LLT.
+--     Mỗi phiếu dùng quy tắc riêng của dịch vụ, không có thì dùng quy tắc chung
+--     của đơn vị. Số thứ tự đếm riêng cho từng (quy tắc, ngày giờ Việt Nam), nên
+--     các dịch vụ dùng chung một quy tắc sẽ chung một dãy số trong ngày.
 -- ---------------------------------------------------------------------
+CREATE TEMP TABLE _tnum AS
+SELECT t."Id" AS ticket_id,
+       r."Id" AS rule_id,
+       r."CodePosition" AS pos,
+       r."StartNumber" AS start_no,
+       upper(left(CASE WHEN r."CodeSource" = 1 THEN r."ManualCode" ELSE sv."Code" END, 3)) AS code,
+       (t."IssuedAt" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS issued_day,
+       t."IssuedAt" AS issued_at
+FROM "Tickets" t
+JOIN "Services" sv ON sv."Code" = t."ServiceCode"
+JOIN "TicketNumberingRules" r ON r."Id" = COALESCE(
+       (SELECT sr."Id" FROM "TicketNumberingRules" sr WHERE sr."ServiceCode" = t."ServiceCode"),
+       (SELECT ur."Id" FROM "TicketNumberingRules" ur WHERE ur."UnitCode" = sv."UnitCode"))
+WHERE t."Number" = '';
+
+CREATE TEMP TABLE _tnum2 AS
+SELECT ticket_id, rule_id, pos, code, issued_day,
+       start_no - 1 + (row_number() OVER (PARTITION BY rule_id, issued_day
+                                          ORDER BY issued_at, ticket_id))::int AS seq
+FROM _tnum;
+
 UPDATE "Tickets" t
-SET "Number" = substr(n."ServiceCode", position('-' IN n."ServiceCode") + 1) || '-' || lpad(n.rn::text, 3, '0')
-FROM (
-  SELECT "Id", "ServiceCode",
-         row_number() OVER (PARTITION BY "ServiceCode", ("IssuedAt" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
-                            ORDER BY "IssuedAt", "Id") AS rn
-  FROM "Tickets"
-) n
-WHERE t."Id" = n."Id" AND t."Number" = '';
+SET "Number" = CASE WHEN n.pos = 0
+                    THEN n.code || lpad(n.seq::text, 5, '0')
+                    ELSE lpad(n.seq::text, 5, '0') || n.code END
+FROM _tnum2 n
+WHERE t."Id" = n.ticket_id;
+
+-- Ghi sẵn bộ đếm theo ngày: số cuối cùng đã cấp của mỗi (quy tắc, ngày).
+-- Date là 00:00 giờ Việt Nam đổi sang UTC, khớp với cách code C# tính "hôm nay",
+-- nên số cấp thật sau khi seed sẽ tiếp nối (LastNumber + 1).
+INSERT INTO "TicketSequences"("RuleId","Date","LastNumber")
+SELECT rule_id, pg_temp.local_ts(issued_day, time '00:00'), max(seq)
+FROM _tnum2
+GROUP BY rule_id, issued_day;
 
 -- ---------------------------------------------------------------------
 -- 12. THÔNG BÁO
@@ -622,6 +692,7 @@ FROM (
 ANALYZE;
 
 SELECT 'Services' AS bang, count(*) FROM "Services"
+UNION ALL SELECT 'TicketNumberingRules', count(*) FROM "TicketNumberingRules"
 UNION ALL SELECT 'Counters', count(*) FROM "Counters"
 UNION ALL SELECT 'CounterService', count(*) FROM "CounterService"
 UNION ALL SELECT 'Devices', count(*) FROM "Devices"
@@ -630,6 +701,7 @@ UNION ALL SELECT 'News', count(*) FROM "News"
 UNION ALL SELECT 'Customers', count(*) FROM "Customers"
 UNION ALL SELECT 'CounterSessions', count(*) FROM "CounterSessions"
 UNION ALL SELECT 'Tickets', count(*) FROM "Tickets"
+UNION ALL SELECT 'TicketSequences', count(*) FROM "TicketSequences"
 UNION ALL SELECT 'TicketHandling', count(*) FROM "TicketHandling"
 UNION ALL SELECT 'TicketFeedbacks', count(*) FROM "TicketFeedbacks"
 UNION ALL SELECT 'Bookings', count(*) FROM "Bookings"

@@ -673,6 +673,89 @@ namespace QMS_System.Migrations
                     b.ToTable("TicketHandling", (string)null);
                 });
 
+            modelBuilder.Entity("QMS_System.Models.TicketNumberingRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CodePosition")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CodeSource")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("ManualCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ServiceCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("StartNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UnitCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceCode")
+                        .IsUnique()
+                        .HasFilter("\"ServiceCode\" IS NOT NULL");
+
+                    b.HasIndex("UnitCode")
+                        .IsUnique()
+                        .HasFilter("\"UnitCode\" IS NOT NULL");
+
+                    b.ToTable("TicketNumberingRules", t =>
+                        {
+                            t.HasCheckConstraint("CK_TicketNumberingRule_CodeSource", "(\"CodeSource\" = 1 AND \"ManualCode\" IS NOT NULL) OR (\"CodeSource\" = 0 AND \"ManualCode\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_TicketNumberingRule_Scope", "(\"Scope\" = 0 AND \"UnitCode\" IS NOT NULL AND \"ServiceCode\" IS NULL) OR (\"Scope\" = 1 AND \"ServiceCode\" IS NOT NULL AND \"UnitCode\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("QMS_System.Models.TicketSequence", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RuleId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RuleId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("TicketSequences");
+                });
+
             modelBuilder.Entity("QMS_System.Models.Unit", b =>
                 {
                     b.Property<string>("Code")
@@ -964,6 +1047,34 @@ namespace QMS_System.Migrations
                     b.Navigation("TransferredFromHandling");
                 });
 
+            modelBuilder.Entity("QMS_System.Models.TicketNumberingRule", b =>
+                {
+                    b.HasOne("QMS_System.Models.Service", "Service")
+                        .WithOne("NumberingRule")
+                        .HasForeignKey("QMS_System.Models.TicketNumberingRule", "ServiceCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QMS_System.Models.Unit", "Unit")
+                        .WithOne("NumberingRule")
+                        .HasForeignKey("QMS_System.Models.TicketNumberingRule", "UnitCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Service");
+
+                    b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.TicketSequence", b =>
+                {
+                    b.HasOne("QMS_System.Models.TicketNumberingRule", "Rule")
+                        .WithMany("Sequences")
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Rule");
+                });
+
             modelBuilder.Entity("QMS_System.Models.Account", b =>
                 {
                     b.Navigation("CounterSessions");
@@ -1008,6 +1119,8 @@ namespace QMS_System.Migrations
                 {
                     b.Navigation("Bookings");
 
+                    b.Navigation("NumberingRule");
+
                     b.Navigation("Tickets");
                 });
 
@@ -1021,6 +1134,11 @@ namespace QMS_System.Migrations
                     b.Navigation("Feedback");
                 });
 
+            modelBuilder.Entity("QMS_System.Models.TicketNumberingRule", b =>
+                {
+                    b.Navigation("Sequences");
+                });
+
             modelBuilder.Entity("QMS_System.Models.Unit", b =>
                 {
                     b.Navigation("Accounts");
@@ -1030,6 +1148,8 @@ namespace QMS_System.Migrations
                     b.Navigation("Devices");
 
                     b.Navigation("News");
+
+                    b.Navigation("NumberingRule");
 
                     b.Navigation("Services");
                 });

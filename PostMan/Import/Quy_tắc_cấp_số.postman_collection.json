@@ -1,0 +1,1359 @@
+{
+  "info": {
+    "name": "QMS - Quy tắc cấp số",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Danh sách quy tắc cấp số",
+      "item": [
+        {
+          "name": "Mặc định (page=1, pageSize=10)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });",
+                  "pm.test(\"Có Items và TotalItems\", function () { pm.expect(json.data).to.have.property(\"items\"); pm.expect(json.data).to.have.property(\"totalItems\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc quy tắc chung (scope=0)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules?page=1&pageSize=10&scope=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "scope",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });",
+                  "pm.test(\"Tất cả là quy tắc chung\", function () { json.data.items.forEach(i => pm.expect(i.scope).to.eql(0)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc quy tắc riêng (scope=1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules?page=1&pageSize=10&scope=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "scope",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });",
+                  "pm.test(\"Tất cả là quy tắc riêng\", function () { json.data.items.forEach(i => pm.expect(i.scope).to.eql(1)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo nguồn mã nhập tay (codeSource=1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules?page=1&pageSize=10&codeSource=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "codeSource",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm theo từ khóa",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules?page=1&pageSize=10&keyword=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "abc"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: page = 0",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules?page=0&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: pageSize = 101",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules?page=1&pageSize=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chi tiết quy tắc cấp số",
+      "item": [
+        {
+          "name": "Lấy chi tiết (sửa :id thành Id có thật)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200, 404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });",
+                  "if (pm.response.code === 200) { pm.test(\"Có đủ trường chính\", function () { [\"id\",\"scope\",\"codeSource\",\"codePosition\",\"startNumber\"].forEach(k => pm.expect(json.data).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: không tìm thấy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "999999"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tạo quy tắc cấp số",
+      "item": [
+        {
+          "name": "Tạo quy tắc chung, mã nhập tay, mã đặt đầu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 0,\n  \"codeSource\": 1,\n  \"manualCode\": \"TTH\",\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([201, 409]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo quy tắc riêng, dùng mã dịch vụ, mã đặt cuối (sửa serviceCode)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 1,\n  \"serviceCode\": \"cccd-01\",\n  \"codeSource\": 0,\n  \"codePosition\": 1,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([201, 404, 409]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo quy tắc riêng, mã nhập tay (sửa serviceCode)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 1,\n  \"serviceCode\": \"cccd-01\",\n  \"codeSource\": 1,\n  \"manualCode\": \"CCD\",\n  \"codePosition\": 0,\n  \"startNumber\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([201, 404, 409]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: mã nhập tay nhưng không nhập mã",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 0,\n  \"codeSource\": 1,\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: dùng mã dịch vụ nhưng vẫn nhập mã tay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 0,\n  \"codeSource\": 0,\n  \"manualCode\": \"ABC\",\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: quy tắc chung nhưng có serviceCode",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 0,\n  \"serviceCode\": \"cccd-01\",\n  \"codeSource\": 1,\n  \"manualCode\": \"ABC\",\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: quy tắc riêng nhưng thiếu serviceCode",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 1,\n  \"codeSource\": 1,\n  \"manualCode\": \"ABC\",\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: dịch vụ không tồn tại",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 1,\n  \"serviceCode\": \"khong-ton-tai\",\n  \"codeSource\": 1,\n  \"manualCode\": \"ABC\",\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: mã nhập tay không đủ 3 ký tự",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 0,\n  \"codeSource\": 1,\n  \"manualCode\": \"AB\",\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: startNumber = 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 0,\n  \"codeSource\": 1,\n  \"manualCode\": \"ABC\",\n  \"codePosition\": 0,\n  \"startNumber\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: startNumber = 100000",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": 0,\n  \"codeSource\": 1,\n  \"manualCode\": \"ABC\",\n  \"codePosition\": 0,\n  \"startNumber\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cập nhật quy tắc cấp số",
+      "item": [
+        {
+          "name": "Cập nhật sang mã nhập tay, mã đặt cuối (sửa :id)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codeSource\": 1,\n  \"manualCode\": \"NEW\",\n  \"codePosition\": 1,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200, 404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cập nhật sang dùng mã dịch vụ (sửa :id là quy tắc riêng)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "2"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codeSource\": 0,\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200, 400, 404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: mã nhập tay nhưng không nhập mã",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codeSource\": 1,\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: startNumber vượt 99999",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codeSource\": 1,\n  \"manualCode\": \"ABC\",\n  \"codePosition\": 0,\n  \"startNumber\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: không tìm thấy",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "999999"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codeSource\": 1,\n  \"manualCode\": \"ABC\",\n  \"codePosition\": 0,\n  \"startNumber\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Xóa quy tắc cấp số",
+      "item": [
+        {
+          "name": "Xóa quy tắc riêng (sửa :id là quy tắc riêng)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200, 404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: xóa quy tắc chung (sửa :id là quy tắc chung)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([400, 404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: không tìm thấy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "999999"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Xem thử quy tắc cấp số",
+      "item": [
+        {
+          "name": "Xem số kế tiếp của dịch vụ (sửa :code thành mã dịch vụ có thật)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/preview/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                "preview",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "cccd-01"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([200, 404, 400]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });",
+                  "if (pm.response.code === 200) { pm.test(\"Có số và đúng định dạng 3 mã + 5 số\", function () { pm.expect(json.data).to.have.property(\"serviceCode\"); pm.expect(json.data.number).to.match(/^[A-Z0-9_-]{3}\\d{5}$|^\\d{5}[A-Z0-9_-]{3}$/); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: dịch vụ không tồn tại",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ticket-numbering-rules/preview/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ticket-numbering-rules",
+                "preview",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "khong-ton-tai"
+                }
+              ]
+            }
+          },
+          "listen": [
+            {
+              "event": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code phù hợp\", function () { pm.expect([404]).to.include(pm.response.code); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status và message\", function () { pm.expect(json).to.have.property(\"status\"); pm.expect(json).to.have.property(\"message\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
