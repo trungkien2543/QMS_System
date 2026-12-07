@@ -13,8 +13,8 @@
 --                        CodePosition Prefix=0 / Suffix=1
 --   CounterOperatingStatus: GIẢ ĐỊNH Offline=0, Processing=1, Closed=2, Paused=3
 --     -> sửa 4 số op_* ở mục 0 nếu thứ tự enum trong code của bạn khác.
--- PHÂN QUẦY: nhân viên được phân quầy khi cấp tài khoản (Accounts.CounterCode).
---   Quản trị (ql) không ngồi quầy -> CounterCode = NULL.
+-- PHÂN QUẦY: nhân viên được phân quầy khi cấp tài khoản (bảng AccountCounter).
+--   Quản trị (ql) không ngồi quầy -> không có dòng nào trong AccountCounter.
 --   Mỗi quầy có 2 nhân viên: ca sáng và ca chiều, thay ca nên không chồng giờ.
 -- ĐÁNH SỐ PHIẾU: theo quy tắc cấp số (mục 1b và 11), định dạng 3 ký tự mã + 5 chữ số:
 --   mỗi đơn vị có 1 quy tắc chung; một số dịch vụ có quy tắc riêng.
@@ -285,20 +285,6 @@ ON CONFLICT DO NOTHING;
 --    Username: hn.ql01, hn.nv01 ... | nhân viên nv<N> làm ở quầy Q<N>
 -- ---------------------------------------------------------------------
 INSERT INTO "Accounts"("UserName","PasswordHash","Email","Phone","FullName","Avatar","UnitCode","RoleId","Status","CreatedAt","LastLoginAt")
-SELECT lower(u.prefix) || '.ql' || lpad(g::text, 2, '0'),
-       (SELECT h FROM _pw),
-       lower(u.prefix) || '.ql' || lpad(g::text, 2, '0') || '@example.com',
-       '09' || lpad((u.idx * 100 + 90 + g)::text, 8, '0'),
-       pg_temp.rand_name(),
-       NULL,
-       u.code,
-       (SELECT "Id" FROM "Roles" WHERE "Name" = 'Admin'),
-       1,
-       now() - (60 + random() * 120) * interval '1 day',
-       now() - random() * interval '3 days'
-FROM _units u CROSS JOIN generate_series(1, pg_temp.cfg('n_admins_per_unit')::int) g;
-
-INSERT INTO "Accounts"("UserName","PasswordHash","Email","Phone","FullName","Avatar","UnitCode","RoleId","Status","CreatedAt","LastLoginAt","CounterCode")
 SELECT lower(u.prefix) || '.nv' || lpad(g::text, 2, '0'),
        (SELECT h FROM _pw),
        lower(u.prefix) || '.nv' || lpad(g::text, 2, '0') || '@example.com',
@@ -309,47 +295,87 @@ SELECT lower(u.prefix) || '.nv' || lpad(g::text, 2, '0'),
        (SELECT "Id" FROM "Roles" WHERE "Name" = 'Nhân viên'),
        1,
        now() - (30 + random() * 150) * interval '1 day',
-       now() - random() * interval '2 days',
-       u.prefix || '-Q' || lpad((((g - 1) % pg_temp.cfg('n_counters_per_unit')::int) + 1)::text, 2, '0')
+       now() - random() * interval '2 days'
 FROM _units u CROSS JOIN generate_series(1, pg_temp.cfg('n_staff_per_unit')::int) g;
 
 -- Nhân viên + quầy được phân + ca làm (1 = sáng, 2 = chiều)
+-- nv<N> làm ở quầy Q<N>, quay vòng nếu nhiều nhân viên hơn quầy
 CREATE TEMP TABLE _staff AS
 SELECT a."Id" AS account_id,
        a."UnitCode" AS unit_code,
        right(a."UserName", 2)::int AS n,
-       a."CounterCode" AS counter_code,
+       u.prefix || '-Q' || lpad((((right(a."UserName", 2)::int - 1)
+                                   % pg_temp.cfg('n_counters_per_unit')::int) + 1)::text, 2, '0') AS counter_code,
        CASE WHEN right(a."UserName", 2)::int <= pg_temp.cfg('n_counters_per_unit') THEN 1 ELSE 2 END AS shift_no
 FROM "Accounts" a
 JOIN _units u ON u.code = a."UnitCode"
-WHERE a."CounterCode" IS NOT NULL
-  AND a."UserName" LIKE lower(u.prefix) || '.nv%';
+WHERE a."UserName" LIKE lower(u.prefix) || '.nv%';
+
+-- Phân quầy cho nhân viên (quan hệ nhiều-nhiều)
+INSERT INTO "AccountCounter"("AccountsId","CountersCode")
+SELECT account_id, counter_code FROM _staff;
 
 -- ---------------------------------------------------------------------
 -- 5. TIN TỨC
 -- ---------------------------------------------------------------------
-INSERT INTO "News"("Title","Content","Status","CreatedAt","PublishedAt","Attachments","UnitCode","PostedByAccountId")
-SELECT x.title, x.content, x.status, x.created,
-       CASE WHEN x.status = pg_temp.cfg('news_published')::int THEN x.created + interval '1 hour' END,
-       '{}'::bytea[],
-       x.code,
-       (SELECT a."Id" FROM "Accounts" a
-         WHERE a."UnitCode" = x.code AND a."UserName" LIKE '%.ql%' AND x.g > 0
-         ORDER BY random() LIMIT 1)
+INSERT INTO "News"(
+    "Title",
+    "Content",
+    "Status",
+    "CreatedAt",
+    "PublishedAt",
+    "Attachments",
+    "UnitCode",
+    "PostedByAccountId"
+)
+SELECT
+    x.title,
+    x.content,
+    x.status,
+    x.created,
+    CASE
+        WHEN x.status = pg_temp.cfg('news_published')::int
+        THEN x.created + interval '1 hour'
+    END,
+    '{}'::bytea[],
+    x.code,
+    (
+        SELECT a."Id"
+        FROM "Accounts" a
+        WHERE a."UnitCode" = x.code
+        ORDER BY random()
+        LIMIT 1
+    )
 FROM (
-  SELECT u.code, g,
-         pg_temp.pick(ARRAY['Thông báo lịch làm việc','Hướng dẫn thủ tục','Thông báo bảo trì hệ thống','Điều chỉnh giờ tiếp nhận hồ sơ','Công khai quy trình giải quyết'])
-           || ' số ' || g || '/' || u.prefix AS title,
-         'Nội dung thông báo số ' || g || ' của ' || u.code || '. Người dân vui lòng theo dõi để thực hiện thủ tục thuận lợi, đúng quy định.' AS content,
-         CASE WHEN r < 0.70 THEN pg_temp.cfg('news_published')::int
-              WHEN r < 0.85 THEN pg_temp.cfg('news_draft')::int
-              ELSE pg_temp.cfg('news_hidden')::int END AS status,
-         now() - random() * interval '90 days' AS created
-  FROM _units u
-  CROSS JOIN generate_series(1, pg_temp.cfg('n_news_per_unit')::int) g
-  CROSS JOIN LATERAL (SELECT random() AS r) rr
-) x;
+    SELECT
+        u.code,
+        g,
+        pg_temp.pick(ARRAY[
+            'Thông báo lịch làm việc',
+            'Hướng dẫn thủ tục',
+            'Thông báo bảo trì hệ thống',
+            'Điều chỉnh giờ tiếp nhận hồ sơ',
+            'Công khai quy trình giải quyết'
+        ]) || ' số ' || g || '/' || u.prefix AS title,
 
+        'Nội dung thông báo số ' || g || ' của ' || u.code ||
+        '. Người dân vui lòng theo dõi để thực hiện thủ tục thuận lợi, đúng quy định.' AS content,
+
+        CASE
+            WHEN r < 0.70 THEN pg_temp.cfg('news_published')::int
+            WHEN r < 0.85 THEN pg_temp.cfg('news_draft')::int
+            ELSE pg_temp.cfg('news_hidden')::int
+        END AS status,
+
+        now() - random() * interval '90 days' AS created
+
+    FROM _units u
+    CROSS JOIN generate_series(
+        1,
+        pg_temp.cfg('n_news_per_unit')::int
+    ) g
+    CROSS JOIN LATERAL (SELECT random() AS r) rr
+) x;
 -- ---------------------------------------------------------------------
 -- 6. KHÁCH HÀNG
 -- ---------------------------------------------------------------------

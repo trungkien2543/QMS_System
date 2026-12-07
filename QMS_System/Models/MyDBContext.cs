@@ -56,14 +56,14 @@ namespace QMS_System.Models
                  .OnDelete(DeleteBehavior.Restrict);
 
                 b.HasOne(x => x.Role)
-                .WithMany(r => r.Accounts)
-                .HasForeignKey(x => x.RoleId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-                b.HasOne(x => x.Counter)
-                 .WithMany(c => c.Accounts)
-                 .HasForeignKey(x => x.CounterCode)
+                 .WithMany(r => r.Accounts)
+                 .HasForeignKey(x => x.RoleId)
                  .OnDelete(DeleteBehavior.Restrict);
+
+                // Một tài khoản có thể được phân cho nhiều quầy, một quầy có nhiều tài khoản
+                b.HasMany(x => x.Counters)
+                 .WithMany(c => c.Accounts)
+                 .UsingEntity(j => j.ToTable("AccountCounter"));
 
                 b.Property(x => x.Status).HasConversion<int>();
                 b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");

@@ -1,5 +1,6 @@
 ﻿using QMS_System.Models;
 using QMS_System.ViewModels.Account;
+using QMS_System.ViewModels.Counter;
 
 namespace QMS_System.Mappers
 {
@@ -9,7 +10,8 @@ namespace QMS_System.Mappers
         public AccountProfile()
         {
             // ===== Entity -> ViewModel =====
-            // RoleName tự lấy từ Role.Name, CounterName tự lấy từ Counter.Name (flattening)
+            // RoleName tự lấy từ Role.Name; Counters (danh sách quầy được phân) map theo tên từ Account.Counters
+            CreateMap<Counter, CounterRef>();
             CreateMap<Account, ProfileInfo>()
                 .ForMember(d => d.AvatarUrl, o => o.Ignore());
             CreateMap<Account, AccountInfo>();
@@ -19,17 +21,18 @@ namespace QMS_System.Mappers
             // các thuộc tính khác của Account (PasswordHash, Avatar, UnitCode...) không bị đụng tới.
             CreateMap<AccountCreate, Account>(AutoMapper.MemberList.Source)
                 .ForSourceMember(s => s.Password, o => o.DoNotValidate()) // mật khẩu được băm ở service
+                .ForSourceMember(s => s.CounterCodes, o => o.DoNotValidate()) // service kiểm tra quầy rồi gán Counters
                 .ForMember(d => d.UserName, o => o.MapFrom(s => s.UserName.Trim()))
                 .ForMember(d => d.FullName, o => o.MapFrom(s => s.FullName.Trim()))
                 .ForMember(d => d.Email, o => o.MapFrom(s => s.Email.Trim()))
                 .ForMember(d => d.Phone, o => o.MapFrom(s => s.Phone == null ? null : s.Phone.Trim()))
-                // Trống = không phân quầy; service sẽ kiểm tra quầy rồi gán lại
-                .ForMember(d => d.CounterCode, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.CounterCode) ? null : s.CounterCode.Trim()))
+                .ForMember(d => d.Counters, o => o.Ignore())
                 .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTimeOffset.UtcNow));
 
             // Cập nhật từng phần: PreCondition bỏ qua trường nào người dùng không gửi (null)
             // Mục đích mapFrom là để sử dụng hàm trim chứ mapper tự biết gắn theo tên thuộc tính tương ứng
             CreateMap<AccountUpdate, Account>(AutoMapper.MemberList.Source)
+                .ForSourceMember(s => s.CounterCodes, o => o.DoNotValidate())
                 .ForMember(d => d.UserName, o =>
                 {
                     o.PreCondition(s => !string.IsNullOrWhiteSpace(s.UserName));
@@ -53,7 +56,7 @@ namespace QMS_System.Mappers
                 .ForMember(d => d.RoleId, o => o.PreCondition(s => s.RoleId.HasValue))
                 .ForMember(d => d.Status, o => o.PreCondition(s => s.Status.HasValue))
                 // Đổi quầy cần kiểm tra quầy + phiên đang mở nên do AccountSvc xử lý, mapper không ghi
-                .ForMember(d => d.CounterCode, o => o.Ignore());
+                .ForMember(d => d.Counters, o => o.Ignore());
 
             CreateMap<ProfileUpdate, Account>(AutoMapper.MemberList.Source)
                 .ForMember(d => d.FullName, o =>

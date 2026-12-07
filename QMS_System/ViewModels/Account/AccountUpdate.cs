@@ -24,10 +24,9 @@ namespace QMS_System.ViewModels.Account
 
         public int? RoleId { get; set; }
 
-        // null = giữ nguyên, chuỗi rỗng = bỏ phân quầy, có giá trị = đổi sang quầy đó
-        [StringLength(50)]
-        [RegularExpression(@"^[A-Za-z0-9_-]+$", ErrorMessage = "Mã quầy chỉ gồm chữ, số, gạch ngang, gạch dưới")]
-        public string? CounterCode { get; set; }
+        // null = giữ nguyên, danh sách rỗng = bỏ hết phân quầy, có phần tử = thay toàn bộ danh sách quầy
+        // Định dạng từng mã quầy (chữ, số, "-", "_", tối đa 50 ký tự) do AccountSvc kiểm tra
+        public List<string>? CounterCodes { get; set; }
 
         [EnumDataType(typeof(AccountStatus), ErrorMessage = "Trạng thái không hợp lệ")]
         public AccountStatus? Status { get; set; }

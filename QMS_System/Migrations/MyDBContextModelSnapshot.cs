@@ -23,6 +23,21 @@ namespace QMS_System.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AccountCounter", b =>
+                {
+                    b.Property<int>("AccountsId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CountersCode")
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("AccountsId", "CountersCode");
+
+                    b.HasIndex("CountersCode");
+
+                    b.ToTable("AccountCounter", (string)null);
+                });
+
             modelBuilder.Entity("CounterDevice", b =>
                 {
                     b.Property<string>("CountersCode")
@@ -80,10 +95,6 @@ namespace QMS_System.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("bytea");
 
-                    b.Property<string>("CounterCode")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -128,8 +139,6 @@ namespace QMS_System.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("CounterCode");
 
                     b.HasIndex("Email")
                         .IsUnique();
@@ -808,6 +817,21 @@ namespace QMS_System.Migrations
                     b.ToTable("Units");
                 });
 
+            modelBuilder.Entity("AccountCounter", b =>
+                {
+                    b.HasOne("QMS_System.Models.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("QMS_System.Models.Counter", null)
+                        .WithMany()
+                        .HasForeignKey("CountersCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CounterDevice", b =>
                 {
                     b.HasOne("QMS_System.Models.Counter", null)
@@ -855,11 +879,6 @@ namespace QMS_System.Migrations
 
             modelBuilder.Entity("QMS_System.Models.Account", b =>
                 {
-                    b.HasOne("QMS_System.Models.Counter", "Counter")
-                        .WithMany("Accounts")
-                        .HasForeignKey("CounterCode")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("QMS_System.Models.Role", "Role")
                         .WithMany("Accounts")
                         .HasForeignKey("RoleId")
@@ -871,8 +890,6 @@ namespace QMS_System.Migrations
                         .HasForeignKey("UnitCode")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Counter");
 
                     b.Navigation("Role");
 
@@ -1093,8 +1110,6 @@ namespace QMS_System.Migrations
 
             modelBuilder.Entity("QMS_System.Models.Counter", b =>
                 {
-                    b.Navigation("Accounts");
-
                     b.Navigation("Sessions");
 
                     b.Navigation("TicketHandlings");

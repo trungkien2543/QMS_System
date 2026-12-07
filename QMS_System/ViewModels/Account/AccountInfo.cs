@@ -1,4 +1,5 @@
 ﻿using QMS_System.Models;
+using QMS_System.ViewModels.Counter;
 
 namespace QMS_System.ViewModels.Account
 {
@@ -12,8 +13,7 @@ namespace QMS_System.ViewModels.Account
         public string UnitCode { get; set; } = default!;
         public int RoleId { get; set; }
         public string? RoleName { get; set; }
-        public string? CounterCode { get; set; }
-        public string? CounterName { get; set; }
+        public List<CounterRef> Counters { get; set; } = new();
         public AccountStatus Status { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset? LastLoginAt { get; set; }

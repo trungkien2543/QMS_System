@@ -15,6 +15,7 @@ using Microsoft.Extensions.Caching.Memory;
 using QMS_System.Authorization;
 using Npgsql;
 using QMS_System.Helpers;
+using System.Text.RegularExpressions;
 
 namespace QMS_System.Services
 {
@@ -27,6 +28,7 @@ namespace QMS_System.Services
         private readonly IMemoryCache _cache;
 
         private const int _maxAvatarBytes = 30 * 1024 * 1024; // 30 MB
+        private static readonly Regex _counterCodeRegex = new(@"^[A-Za-z0-9_-]{1,50}$", RegexOptions.Compiled);
 
         public AccountSvc(MyDBContext context, IMapper mapper, IMailSvc mailSvc, IMemoryCache cache)
         {
@@ -115,10 +117,14 @@ namespace QMS_System.Services
             await EnsureUnitAndRoleExistAsync(model.UnitCode, model.RoleId);
 
             // Quầy là tùy chọn: quản trị / bộ phận không ngồi quầy thì để trống
-            string? counterCode = await ValidateCounterAsync(model.CounterCode, model.UnitCode);
+            var counters = await ValidateCountersAsync(model.CounterCodes, model.UnitCode);
 
             var account = _mapper.Map<Account>(model);
-            account.CounterCode = counterCode;
+            foreach (var counter in counters)
+            {
+                account.Counters.Add(counter);
+            }
+
             account.PasswordHash = _passwordHasher.HashPassword(
                 account,
                 model.Password
@@ -147,25 +153,13 @@ namespace QMS_System.Services
             }
 
             // Không cho đổi đơn vị khi cập nhật (AccountUpdate không có UnitCode)
-            // CounterCode bị mapper bỏ qua (Ignore), xử lý riêng bên dưới
+            // Counters bị mapper bỏ qua (Ignore), xử lý riêng bên dưới
             _mapper.Map(model, account);
 
-            // null = không đổi quầy; chuỗi rỗng = bỏ phân quầy; có giá trị = đổi sang quầy đó
-            if (model.CounterCode is not null)
+            // null = không đổi quầy; danh sách rỗng = bỏ hết phân quầy; có phần tử = thay toàn bộ danh sách
+            if (model.CounterCodes is not null)
             {
-                string? newCounterCode = await ValidateCounterAsync(model.CounterCode, account.UnitCode);
-
-                if (newCounterCode != account.CounterCode)
-                {
-                    // Đang có phiên mở thì không đổi quầy, tránh phiên và quầy được phân lệch nhau
-                    bool hasOpenSession = await _context.CounterSessions
-                        .AnyAsync(s => s.AccountId == id && s.EndedAt == null);
-
-                    if (hasOpenSession)
-                        throw new ConflictException("Tài khoản đang có phiên làm việc, hãy kết thúc phiên trước khi đổi quầy");
-
-                    account.CounterCode = newCounterCode;
-                }
+                await UpdateCountersAsync(account, model.CounterCodes);
             }
 
             await _context.SaveChangesSafeAsync();
@@ -208,7 +202,7 @@ namespace QMS_System.Services
                 ?? throw new NotFoundException("Không tìm thấy tài khoản");
         }
 
-        // Đọc lại tài khoản (kèm RoleName) sau khi tạo/cập nhật để trả về cho client
+        // Đọc lại tài khoản (kèm RoleName, danh sách quầy) sau khi tạo/cập nhật để trả về cho client
         private async Task<AccountInfo> GetInfoAsync(int id)
         {
             var info = await _context.Accounts
@@ -229,27 +223,79 @@ namespace QMS_System.Services
                 throw new BadRequestException("Vai trò không tồn tại");
         }
 
-        // Kiểm tra quầy được phân: phải tồn tại, cùng đơn vị với tài khoản và đang hoạt động.
-        // Trả về null khi không phân quầy (null hoặc chuỗi rỗng)
-        private async Task<string?> ValidateCounterAsync(string? counterCode, string unitCode)
+        // Kiểm tra danh sách quầy được phân: đúng định dạng, tồn tại, cùng đơn vị với tài khoản
+        // và đang hoạt động. Mã trùng nhau được gộp lại. Trả về danh sách rỗng khi không phân quầy.
+        private async Task<List<Counter>> ValidateCountersAsync(List<string>? counterCodes, string unitCode)
         {
-            if (string.IsNullOrWhiteSpace(counterCode))
-                return null;
+            var codes = (counterCodes ?? new List<string>())
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Select(c => c.Trim())
+                .Distinct()
+                .ToList();
 
-            var counter = await _context.Counters
-                .AsNoTracking()
-                .Where(c => c.Code == counterCode)
-                .Select(c => new { c.UnitCode, c.Status })
-                .FirstOrDefaultAsync()
-                ?? throw new BadRequestException("Quầy không tồn tại");
+            if (codes.Count == 0)
+                return new List<Counter>();
 
-            if (counter.UnitCode != unitCode)
-                throw new BadRequestException("Quầy không thuộc đơn vị của tài khoản");
+            var invalid = codes.Where(c => !_counterCodeRegex.IsMatch(c)).ToList();
+            if (invalid.Count > 0)
+                throw new BadRequestException(
+                    $"Mã quầy không hợp lệ (chỉ gồm chữ, số, gạch ngang, gạch dưới, tối đa 50 ký tự): {string.Join(", ", invalid)}");
 
-            if (counter.Status != CounterStatus.Active)
-                throw new BadRequestException("Quầy đang ngưng hoạt động");
+            // Lấy entity có theo dõi để gán trực tiếp vào account.Counters
+            var counters = await _context.Counters
+                .Where(c => codes.Contains(c.Code))
+                .ToListAsync();
 
-            return counterCode;
+            var missing = codes.Except(counters.Select(c => c.Code)).ToList();
+            if (missing.Count > 0)
+                throw new BadRequestException($"Quầy không tồn tại: {string.Join(", ", missing)}");
+
+            var otherUnit = counters.Where(c => c.UnitCode != unitCode).Select(c => c.Code).ToList();
+            if (otherUnit.Count > 0)
+                throw new BadRequestException(
+                    $"Quầy không thuộc đơn vị của tài khoản: {string.Join(", ", otherUnit)}");
+
+            var inactive = counters.Where(c => c.Status != CounterStatus.Active).Select(c => c.Code).ToList();
+            if (inactive.Count > 0)
+                throw new BadRequestException($"Quầy đang ngưng hoạt động: {string.Join(", ", inactive)}");
+
+            return counters;
+        }
+
+        // Thay toàn bộ danh sách quầy của tài khoản: chỉ gỡ quầy không còn trong danh sách mới,
+        // chỉ thêm quầy chưa có
+        private async Task UpdateCountersAsync(Account account, List<string> counterCodes)
+        {
+            await _context.Entry(account).Collection(a => a.Counters).LoadAsync();
+
+            var newCounters = await ValidateCountersAsync(counterCodes, account.UnitCode);
+            var newCodes = newCounters.Select(c => c.Code).ToHashSet();
+
+            var removed = account.Counters.Where(c => !newCodes.Contains(c.Code)).ToList();
+
+            // Đang có phiên mở ở quầy sắp bị gỡ thì không cho gỡ, tránh phiên và quầy được phân lệch nhau
+            if (removed.Count > 0)
+            {
+                var openCounterCode = await _context.CounterSessions
+                    .Where(s => s.AccountId == account.Id && s.EndedAt == null)
+                    .Select(s => s.CounterCode)
+                    .FirstOrDefaultAsync();
+
+                if (openCounterCode != null && removed.Any(c => c.Code == openCounterCode))
+                    throw new ConflictException(
+                        $"Tài khoản đang có phiên làm việc tại quầy {openCounterCode}, hãy kết thúc phiên trước khi gỡ quầy này");
+            }
+
+            foreach (var counter in removed)
+            {
+                account.Counters.Remove(counter);
+            }
+
+            var currentCodes = account.Counters.Select(c => c.Code).ToHashSet();
+            foreach (var counter in newCounters.Where(c => !currentCodes.Contains(c.Code)))
+            {
+                account.Counters.Add(counter);
+            }
         }
     }
 }
