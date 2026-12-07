@@ -48,6 +48,7 @@ builder.Services.AddScoped<IServiceSvc, ServiceSvc>();
 builder.Services.AddScoped<ICounterSvc, CounterSvc>();
 builder.Services.AddScoped<IDeviceSvc, DeviceSvc>();
 builder.Services.AddScoped<ITicketNumberingRuleSvc, TicketNumberingRuleSvc>();
+builder.Services.AddScoped<ITicketSvc, TicketSvc>();
 
 builder.Services.AddAuthorization(options =>
 {

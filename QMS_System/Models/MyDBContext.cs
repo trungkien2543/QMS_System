@@ -251,6 +251,9 @@ namespace QMS_System.Models
                  .IsUnique()
                  .HasFilter("\"EndedAt\" IS NULL");
 
+                // Tìm nhanh handling mới nhất của ticket (ORDER BY Id DESC LIMIT 1)
+                b.HasIndex(x => new { x.TicketId, x.Id });
+
                 b.HasIndex(x => new { x.CounterCode, x.EndedAt });
 
                 b.HasOne(x => x.Ticket)

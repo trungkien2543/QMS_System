@@ -82,7 +82,7 @@ namespace QMS_System.Services
 
             return detail;
         }
-        
+
         public async Task<PagedResponse<CounterListResponse>> GetCountersAsync(CounterListRequest request, string unitCode)
         {
             // Base query
@@ -131,7 +131,7 @@ namespace QMS_System.Services
 
             // Total records after filtering
             int totalItems = await query.CountAsync();
-             
+
             // Pagination
             var items = await query
                 .OrderBy(c => c.Code)
@@ -259,6 +259,102 @@ namespace QMS_System.Services
                 PageSize = request.PageSize,
                 TotalItems = totalItems
             };
+        }
+
+        public async Task<string?> FindBestCounterAsync(string serviceCode, string unitCode, string? excludeCounterCode = null)
+        {
+            var todayStart = WorkingTime.GetTodayStart(DateTimeOffset.UtcNow);
+
+            // Bước 1: lấy các quầy đủ điều kiện nhận số
+            var counterCodes = await _context.Counters
+                .AsNoTracking()
+                .Where(c => c.UnitCode == unitCode
+                            && c.Code != excludeCounterCode      // loại quầy hiện tại khi chuyển quầy
+                            && c.Status == CounterStatus.Active
+                            && c.OperatingStatus == CounterOperatingStatus.Processing
+                            && c.Services.Any(s => s.Code == serviceCode)
+                            && c.Sessions.Any(s => s.EndedAt == null))
+                .Select(c => c.Code)
+                .ToListAsync();
+
+            if (counterCodes.Count == 0) return null;
+            if (counterCodes.Count == 1) return counterCodes[0];
+
+            // Bước 2: lấy số liệu của các quầy đó
+            // Handling đang mở hoặc đã gọi trong hôm nay
+            var handlings = await _context.TicketHandlings
+                .AsNoTracking()
+                .Where(h => counterCodes.Contains(h.CounterCode)
+                            && (h.EndedAt == null || h.CalledAt >= todayStart))
+                .Select(h => new
+                {
+                    h.CounterCode,
+                    h.Status,
+                    h.EndedAt,
+                    h.CalledAt,
+                    h.CounterSessionId
+                })
+                .ToListAsync();
+
+            // Phiên đang mở của từng quầy (mỗi quầy tối đa 1 phiên mở)
+            var sessions = await _context.CounterSessions
+                .AsNoTracking()
+                .Where(s => counterCodes.Contains(s.CounterCode) && s.EndedAt == null)
+                .Select(s => new { s.Id, s.CounterCode, s.StartedAt })
+                .ToDictionaryAsync(s => s.CounterCode);
+
+            // Lần gần nhất quầy được giao số (Id lớn hơn = gần đây hơn)
+            var lastAssigned = await _context.TicketHandlings
+                .AsNoTracking()
+                .Where(h => counterCodes.Contains(h.CounterCode))
+                .GroupBy(h => h.CounterCode)
+                .Select(g => new { CounterCode = g.Key, LastId = g.Max(h => h.Id) })
+                .ToDictionaryAsync(x => x.CounterCode, x => x.LastId);
+
+            // Bước 3: tính điểm từng quầy rồi chọn theo thứ tự ưu tiên
+            var best = counterCodes
+                .Select(code =>
+                {
+                    var mine = handlings.Where(h => h.CounterCode == code).ToList();
+                    sessions.TryGetValue(code, out var session);
+
+                    return new
+                    {
+                        Code = code,
+
+                        // 1. Số khách đang chờ quầy gọi
+                        Waiting = mine.Count(h => h.EndedAt == null
+                                                  && h.Status == HandlingStatus.Assigned),
+
+                        // 2. Quầy đang bận (có số đang gọi hoặc đang phục vụ)
+                        Busy = mine.Any(h => h.EndedAt == null
+                                             && (h.Status == HandlingStatus.Called
+                                                 || h.Status == HandlingStatus.Serving)),
+
+                        // 3. Số lượt đã phục vụ trong ngày
+                        ServedToday = mine.Count(h => h.CalledAt != null
+                                                      && h.CalledAt >= todayStart),
+
+                        // 4. Quầy mới mở: chưa xử lý khách nào trong phiên hiện tại
+                        HandledInSession = session == null ? 0
+                            : mine.Count(h => h.CounterSessionId == session.Id
+                                              && h.CalledAt != null),
+                        SessionStartedAt = session?.StartedAt ?? DateTimeOffset.MinValue,
+
+                        // 5. Lâu chưa được giao số nhất (0 = chưa từng)
+                        LastAssignedId = lastAssigned.GetValueOrDefault(code, 0)
+                    };
+                })
+                .OrderBy(x => x.Waiting)                            // 1. ít khách chờ hơn
+                .ThenBy(x => x.Busy)                                // 2. rảnh trước (false < true)
+                .ThenBy(x => x.ServedToday)                         // 3. phục vụ ít lượt hơn
+                .ThenBy(x => x.HandledInSession == 0 ? 0 : 1)       // 4. chưa xử lý khách nào
+                .ThenByDescending(x => x.SessionStartedAt)          //    mở phiên gần đây hơn
+                .ThenBy(x => x.LastAssignedId)                      // 5. lâu chưa được giao số
+                .ThenBy(x => x.Code)
+                .First();
+
+            return best.Code;
         }
     }
 }

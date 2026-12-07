@@ -670,6 +670,8 @@ namespace QMS_System.Migrations
 
                     b.HasIndex("CounterCode", "EndedAt");
 
+                    b.HasIndex("TicketId", "Id");
+
                     b.ToTable("TicketHandling", (string)null);
                 });
 

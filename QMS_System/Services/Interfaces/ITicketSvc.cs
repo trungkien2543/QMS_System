@@ -1,0 +1,15 @@
+﻿using QMS_System.ViewModels.Ticket;
+using QMS_System.ViewModels;
+
+namespace QMS_System.Services.Interfaces
+{
+    public interface ITicketSvc
+    {
+        Task<PagedResponse<TicketResponse>> GetListAsync(
+            PagingRequest paging, TicketFilter filter, string unitCode);
+
+        Task<byte[]> ExportAsync(TicketFilter filter, string unitCode);
+
+        Task<TicketResponse> CreateManualAsync(CreateTicketRequest request, string unitCode);
+    }
+}

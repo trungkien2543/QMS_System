@@ -1,0 +1,877 @@
+{
+  "info": {
+    "name": "QMS - Ticket",
+    "description": "Test case cho chức năng Ticket. Dùng biến baseUrl và accessToken (accessToken được set khi đăng nhập).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Danh sách phiếu",
+      "item": [
+        {
+          "name": "Lấy danh sách mặc định",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Có items và thông tin phân trang\", () => {",
+                  "  pm.expect(json.status).to.eql(200);",
+                  "  pm.expect(json.data.items).to.be.an('array');",
+                  "  pm.expect(json.data.page).to.eql(1);",
+                  "  pm.expect(json.data.pageSize).to.eql(10);",
+                  "  pm.expect(json.data.totalItems).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phân trang page=2, pageSize=5",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket?page=2&pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Đúng page/pageSize, số dòng <= pageSize\", () => {",
+                  "  pm.expect(json.data.page).to.eql(2);",
+                  "  pm.expect(json.data.pageSize).to.eql(5);",
+                  "  pm.expect(json.data.items.length).to.be.at.most(5);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo từ khóa số phiếu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket?keyword=hcm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "hcm"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Mọi số phiếu đều chứa keyword\", () => {",
+                  "  json.data.items.forEach(t => pm.expect(t.number.toLowerCase()).to.include('hcm'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo dịch vụ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket?serviceCode=HCM-DV01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": [
+                {
+                  "key": "serviceCode",
+                  "value": "HCM-DV01"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Mọi phiếu đều thuộc dịch vụ đã lọc\", () => {",
+                  "  json.data.items.forEach(t => pm.expect(t.serviceCode).to.eql('HCM-DV01'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo quầy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket?counterCode=HCM-Q01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": [
+                {
+                  "key": "counterCode",
+                  "value": "HCM-Q01"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo trạng thái Đang chờ (0)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket?status=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo khoảng thời gian cấp",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket?issuedFrom=2026-12-01T00:00:00%2B07:00&issuedTo=2026-12-31T23:59:59%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": [
+                {
+                  "key": "issuedFrom",
+                  "value": "2026-12-01T00:00:00%2B07:00"
+                },
+                {
+                  "key": "issuedTo",
+                  "value": "2026-12-31T23:59:59%2B07:00"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: page = 0",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: pageSize = 101",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket?pageSize=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: issuedFrom lớn hơn issuedTo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket?issuedFrom=2026-12-31T00:00:00%2B07:00&issuedTo=2026-12-01T00:00:00%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": [
+                {
+                  "key": "issuedFrom",
+                  "value": "2026-12-31T00:00:00%2B07:00"
+                },
+                {
+                  "key": "issuedTo",
+                  "value": "2026-12-01T00:00:00%2B07:00"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: Thời gian bắt đầu không được lớn hơn thời gian kết thúc\", () => pm.expect(json.message).to.include(\"Thời gian bắt đầu không được lớn hơn thời gian kết thúc\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: không có token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Xuất xlsx danh sách phiếu",
+      "item": [
+        {
+          "name": "Xuất toàn bộ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                "export"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type là xlsx\", () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml.sheet');",
+                  "});",
+                  "pm.test(\"Có tên file .xlsx\", () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('.xlsx');",
+                  "});",
+                  "pm.test(\"File không rỗng\", () => pm.expect(pm.response.stream.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xuất theo bộ lọc dịch vụ + trạng thái",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/export?serviceCode=HCM-DV01&status=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "serviceCode",
+                  "value": "HCM-DV01"
+                },
+                {
+                  "key": "status",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type là xlsx\", () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml.sheet');",
+                  "});",
+                  "pm.test(\"Có tên file .xlsx\", () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('.xlsx');",
+                  "});",
+                  "pm.test(\"File không rỗng\", () => pm.expect(pm.response.stream.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xuất theo khoảng thời gian",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/export?issuedFrom=2026-12-01T00:00:00%2B07:00&issuedTo=2026-12-31T23:59:59%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "issuedFrom",
+                  "value": "2026-12-01T00:00:00%2B07:00"
+                },
+                {
+                  "key": "issuedTo",
+                  "value": "2026-12-31T23:59:59%2B07:00"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type là xlsx\", () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml.sheet');",
+                  "});",
+                  "pm.test(\"Có tên file .xlsx\", () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('.xlsx');",
+                  "});",
+                  "pm.test(\"File không rỗng\", () => pm.expect(pm.response.stream.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: issuedFrom lớn hơn issuedTo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/export?issuedFrom=2026-12-31T00:00:00%2B07:00&issuedTo=2026-12-01T00:00:00%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "issuedFrom",
+                  "value": "2026-12-31T00:00:00%2B07:00"
+                },
+                {
+                  "key": "issuedTo",
+                  "value": "2026-12-01T00:00:00%2B07:00"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: Thời gian bắt đầu không được lớn hơn thời gian kết thúc\", () => pm.expect(json.message).to.include(\"Thời gian bắt đầu không được lớn hơn thời gian kết thúc\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: không có token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                "export"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cấp số thủ công",
+      "item": [
+        {
+          "name": "Cấp số cho dịch vụ đang hoạt động",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceCode\": \"HCM-DV01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Trong giờ làm việc (08:00 - 17:00) và có quầy đang làm việc: 201.",
+                  "// Ngoài giờ hoặc chưa có quầy mở phiên: 400.",
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.test(\"Cấp số thành công\", () => {",
+                  "    pm.expect(json.status).to.eql(201);",
+                  "    pm.expect(json.data.number).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.data.serviceCode).to.eql('HCM-DV01');",
+                  "  });",
+                  "} else {",
+                  "  pm.test(\"Bị từ chối đúng lý do (ngoài giờ / không có quầy)\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    const m = pm.response.json().message;",
+                  "    pm.expect(m.includes('ngoài giờ') || m.includes('không có quầy')).to.be.true;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: dịch vụ ngừng hoạt động",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceCode\": \"HCM-DV10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: ngừng hoạt động\", () => pm.expect(json.message).to.include(\"ngừng hoạt động\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: dịch vụ không tồn tại",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceCode\": \"KHONG-TON-TAI\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: Không tìm thấy dịch vụ\", () => pm.expect(json.message).to.include(\"Không tìm thấy dịch vụ\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: thiếu mã dịch vụ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceCode\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: không có token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceCode\": \"HCM-DV01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

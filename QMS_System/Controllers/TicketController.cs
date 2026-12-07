@@ -1,27 +1,57 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using QMS_System.Helpers;
 using QMS_System.Services;
+using QMS_System.Services.Interfaces;
+using QMS_System.ViewModels.Ticket;
+using QMS_System.ViewModels;
 
 namespace QMS_System.Controllers
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [Route("api/[controller]")]
+    [Authorize]
     public class TicketController : ControllerBase
     {
+        private const string XlsxContentType =
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-        private CallSoundSvc callSoundSvc;
+        private readonly ITicketSvc _ticketSvc;
 
-        public TicketController(CallSoundSvc callSoundSvc)
+        public TicketController(ITicketSvc ticketSvc)
         {
-            this.callSoundSvc = callSoundSvc;
+            _ticketSvc = ticketSvc;
         }
 
-
-        [HttpGet("call-sound/{ticketNumber}/{counterCode}")]
-        public IActionResult GetCallSound(string ticketNumber, string counterCode)
+        [HttpGet]
+        public async Task<ActionResult<ApiResponse<PagedResponse<TicketResponse>>>> GetList(
+            [FromQuery] PagingRequest paging,
+            [FromQuery] TicketFilter filter)
         {
-            try { return Ok(callSoundSvc.BuildCallSound(ticketNumber, counterCode)); }
-            catch (FileNotFoundException ex) { return NotFound(ex.Message); }
+            var result = await _ticketSvc.GetListAsync(paging, filter, User.GetUnitCode());
+            return Ok(ApiResponse<PagedResponse<TicketResponse>>.Ok(result));
+        }
+
+        [HttpGet("export")]
+        public async Task<IActionResult> Export([FromQuery] TicketFilter filter)
+        {
+            var bytes = await _ticketSvc.ExportAsync(filter, User.GetUnitCode());
+
+            var vnNow = DateTimeOffset.UtcNow.ToOffset(WorkingTime.VnOffset);
+            var fileName = $"DanhSachPhieu_{vnNow:yyyyMMdd_HHmmss}.xlsx";
+
+            return File(bytes, XlsxContentType, fileName);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateManual([FromBody] CreateTicketRequest request)
+        {
+            var result = await _ticketSvc.CreateManualAsync(request, User.GetUnitCode());
+
+            return StatusCode(
+                StatusCodes.Status201Created,
+                ApiResponse<TicketResponse>.Ok(result, "Cấp số thành công", StatusCodes.Status201Created));
         }
     }
 }
