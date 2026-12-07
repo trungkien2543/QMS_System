@@ -8,6 +8,8 @@ using QMS_System.ViewModels;
 using AutoMapper.QueryableExtensions;
 using ClosedXML.Excel;
 using QMS_System.Helpers;
+using Microsoft.Extensions.Caching.Memory;
+using DotNetEnv;
 
 namespace QMS_System.Services
 {
@@ -18,18 +20,24 @@ namespace QMS_System.Services
         private readonly MyDBContext _db;
         private readonly IMapper _mapper;
         private readonly ITicketNumberingRuleSvc _numberingSvc;
+        private readonly IMemoryCache _cache;
+        private readonly string _audioFolder;
         private readonly ICounterSvc _counterSvc;
 
         public TicketSvc(
             MyDBContext db,
             IMapper mapper,
             ITicketNumberingRuleSvc numberingSvc,
-            ICounterSvc counterSvc)
+            ICounterSvc counterSvc,
+            IMemoryCache cache,
+            IWebHostEnvironment env)
         {
             _db = db;
             _mapper = mapper;
             _numberingSvc = numberingSvc;
             _counterSvc = counterSvc;
+            _cache = cache;
+            _audioFolder = Path.Combine(env.ContentRootPath, "QMS_Voice");
         }
 
         // ===== Danh sách =====
@@ -182,6 +190,111 @@ namespace QMS_System.Services
                 .FirstAsync();
         }
 
+        // ====== Gọi số ===============
+        public async Task<CallTicketResponse> CallAsync(int accountId, long ticketId)
+        {
+            // Quầy gọi số là quầy của session đang mở
+            var session = await _db.CounterSessions
+                .Include(s => s.Counter)
+                .FirstOrDefaultAsync(s => s.AccountId == accountId && s.EndedAt == null)
+                ?? throw new BadRequestException("Bạn chưa truy cập quầy nào, vui lòng mở phiên làm việc trước");
+
+            var counter = session.Counter;
+
+            if (counter.OperatingStatus != CounterOperatingStatus.Processing)
+                throw new BadRequestException("Quầy chưa mở, vui lòng mở quầy trước khi gọi số");
+
+            // Tìm số thứ tự 
+            var ticket = await _db.Tickets
+                .Include(t => t.TicketHandlings.Where(h => h.EndedAt == null))
+                    .ThenInclude(h => h.Counter)
+                .FirstOrDefaultAsync(t => t.Id == ticketId)
+                ?? throw new NotFoundException("Không tìm thấy số thứ tự");
+
+            // Kiểm tra trạng thái của số thứ tự
+            if (ticket.Status is not (TicketStatus.Waiting or TicketStatus.InProgress))
+                throw new BadRequestException("Số này đã kết thúc, không thể gọi");
+
+            // Kiểm tra xem quầy có phục vụ dịch vụ của số thứ tự không
+            var canServe = await _db.Counters.AnyAsync(c =>
+                c.Code == counter.Code && c.Services.Any(s => s.Code == ticket.ServiceCode));
+
+            if (!canServe)
+                throw new BadRequestException("Quầy không phục vụ dịch vụ của số này");
+
+            // Kiểm tra xem quầy có đang phục vụ số thứ tự khác hay không
+            var busyNumber = await _db.TicketHandlings
+                .Where(h => h.CounterCode == counter.Code
+                         && h.EndedAt == null
+                         && h.TicketId != ticketId
+                         && (h.Status == HandlingStatus.Called || h.Status == HandlingStatus.Serving))
+                .Select(h => h.Ticket.Number)
+                .FirstOrDefaultAsync();
+
+            if (busyNumber != null)
+                throw new ConflictException(
+                    $"Quầy đang xử lý số {busyNumber}, vui lòng hoàn thành hoặc bỏ qua trước khi gọi số khác");
+
+            var now = DateTimeOffset.UtcNow;
+
+            // Kiểm tra xem ticket vừa tìm được có được phân quầy hay chưa
+            var handling = ticket.TicketHandlings.FirstOrDefault();
+
+            if (handling == null)
+            {
+                // Chưa phân quầy: phân luôn cho quầy đang gọi
+                handling = new TicketHandling
+                {
+                    Status = HandlingStatus.Called,
+                    CallCount = 1,
+                    CalledAt = now,
+                    LastCalledAt = now,
+                    CounterCode = counter.Code,
+                    Counter = counter,
+                    CounterSessionId = session.Id
+                };
+                ticket.TicketHandlings.Add(handling);
+            }
+            else
+            {
+                if (handling.CounterCode != counter.Code)
+                    throw new ConflictException($"Số này đang thuộc {handling.Counter.Name}");
+
+                switch (handling.Status)
+                {
+                    case HandlingStatus.Assigned:
+                        handling.Status = HandlingStatus.Called;
+                        handling.CallCount = 1;
+                        handling.CalledAt = now;
+                        break;
+
+                    case HandlingStatus.Called:
+                        handling.CallCount++;
+                        break;
+
+                    default:
+                        throw new BadRequestException("Số đang được phục vụ, không thể gọi");
+                }
+
+                handling.LastCalledAt = now;
+                handling.CounterSessionId = session.Id;
+            }
+
+            ticket.Status = TicketStatus.InProgress;
+
+            // Tạo âm thanh trước khi lưu: lỗi âm thanh thì không lưu lượt gọi
+            var sound = GetCallSound(ticket.Number, counter.Code);
+
+            await _db.SaveChangesSafeAsync();
+
+            var response = _mapper.Map<CallTicketResponse>(handling);
+            response.SoundUrl = $"data:audio/wav;base64,{sound}";
+            return response;
+        }
+
+        
+
+
         // ===== Hàm phụ =====
 
         // Dùng chung cho danh sách và xuất file để hai nơi luôn cùng bộ lọc
@@ -252,6 +365,16 @@ namespace QMS_System.Services
                 TicketStatus.Cancelled => "Đã hủy",
                 _ => status.ToString()
             };
+        }
+
+        // Cache lại nội dung file đã ghép
+        private string GetCallSound(string ticketNumber, string counterCode)
+        {
+            return _cache.GetOrCreate(CallSoundHelper.CacheKey(ticketNumber, counterCode), entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
+                return CallSoundHelper.BuildBase64(_audioFolder, ticketNumber, counterCode);
+            })!;
         }
     }
 }

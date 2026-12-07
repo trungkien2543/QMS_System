@@ -11,5 +11,7 @@ namespace QMS_System.Services.Interfaces
         Task<byte[]> ExportAsync(TicketFilter filter, string unitCode);
 
         Task<TicketResponse> CreateManualAsync(CreateTicketRequest request, string unitCode);
+
+        Task<CallTicketResponse> CallAsync(int accountId, long ticketId);
     }
 }

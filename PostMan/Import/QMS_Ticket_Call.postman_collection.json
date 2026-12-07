@@ -1,0 +1,438 @@
+{
+  "info": {
+    "name": "QMS - TicketCall",
+    "description": "Test case cho chức năng Ticket. Dùng biến baseUrl và accessToken (accessToken được set khi đăng nhập).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Gọi số",
+      "item": [
+        {
+          "name": "Gọi số thành công",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Điều kiện: tài khoản đang có session, quầy ở trạng thái Processing, số đang Waiting và thuộc dịch vụ quầy phục vụ.",
+                  "// Số chưa phân quầy sẽ được phân luôn cho quầy đang gọi. Đổi :id theo dữ liệu thật.",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Thông tin lượt gọi hợp lệ\", () => {",
+                  "  pm.expect(json.status).to.eql(200);",
+                  "  pm.expect(json.data.ticketId).to.eql(Number(pm.request.url.variables.get(\"id\")));",
+                  "  pm.expect(json.data.ticketNumber).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(json.data.counterCode).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(json.data.status).to.eql(1);",
+                  "  pm.expect(json.data.callCount).to.be.at.least(1);",
+                  "});",
+                  "pm.test(\"Có âm thanh gọi số dạng data URL\", () => {",
+                  "  pm.expect(json.data.soundUrl.startsWith(\"data:audio/wav;base64,\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gọi lại số đã gọi",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chạy ngay sau test gọi số thành công với cùng :id. Số đã Called nên CallCount tăng thêm 1.",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"CallCount tăng lên từ 2\", () => {",
+                  "  pm.expect(json.data.callCount).to.be.at.least(2);",
+                  "  pm.expect(json.data.status).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: số không tồn tại",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "999999999"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Điều kiện: tài khoản đang có session và quầy Processing, nếu không sẽ bị chặn ở bước kiểm tra quầy trước.",
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: Không tìm thấy số thứ tự\", () => pm.expect(json.message).to.include(\"Không tìm thấy số thứ tự\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: số đã kết thúc",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Đổi :id thành số có Status Completed, Skipped hoặc Cancelled.",
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: đã kết thúc\", () => pm.expect(json.message).to.include(\"đã kết thúc\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: quầy không phục vụ dịch vụ của số",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Đổi :id thành số thuộc dịch vụ mà quầy đang ngồi không được gắn.",
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: không phục vụ\", () => pm.expect(json.message).to.include(\"không phục vụ\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: quầy đang xử lý số khác",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "4"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Quầy đang có số Called hoặc Serving, gọi một số khác sẽ bị chặn. Đổi :id thành số chờ khác.",
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: đang xử lý số\", () => pm.expect(json.message).to.include(\"đang xử lý số\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: số đang thuộc quầy khác",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Đổi :id thành số đã phân cho quầy khác (handling đang mở ở quầy khác).",
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: đang thuộc\", () => pm.expect(json.message).to.include(\"đang thuộc\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: chưa mở phiên làm việc",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng tài khoản chưa mở session tại quầy nào.",
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: chưa truy cập quầy nào\", () => pm.expect(json.message).to.include(\"chưa truy cập quầy nào\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: quầy chưa mở",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Tài khoản có session nhưng quầy đang Closed (chưa bấm mở quầy), hoặc Paused/Offline.",
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Message chứa: Quầy chưa mở\", () => pm.expect(json.message).to.include(\"Quầy chưa mở\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lỗi: không có token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Ticket/:id/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Ticket",
+                ":id",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

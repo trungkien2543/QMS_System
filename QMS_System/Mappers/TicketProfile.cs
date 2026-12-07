@@ -27,6 +27,12 @@ namespace QMS_System.Mappers
                         .Select(h => h.Counter.Name).FirstOrDefault()))
                 .ForMember(d => d.CustomerName, o => o.MapFrom(s =>
                     s.Booking != null ? s.Booking.Customer.Name : null));
+
+            CreateMap<TicketHandling, CallTicketResponse>()
+                        .ForMember(d => d.HandlingId, o => o.MapFrom(s => s.Id))
+                        .ForMember(d => d.TicketNumber, o => o.MapFrom(s => s.Ticket.Number))
+                        .ForMember(d => d.CounterName, o => o.MapFrom(s => s.Counter.Name))
+                        .ForMember(d => d.SoundUrl, o => o.Ignore());
         }
     }
 }

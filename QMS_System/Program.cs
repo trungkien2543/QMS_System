@@ -38,7 +38,6 @@ builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddAutoMapper(cfg => { }, typeof(Program).Assembly); 
 
 // Services
-builder.Services.AddScoped<CallSoundSvc>();
 builder.Services.AddScoped<IRoleSvc, RoleSvc>();
 builder.Services.AddScoped<IAccountSvc, AccountSvc>();
 builder.Services.AddScoped<IMailSvc, MailSvc>();
@@ -49,6 +48,7 @@ builder.Services.AddScoped<ICounterSvc, CounterSvc>();
 builder.Services.AddScoped<IDeviceSvc, DeviceSvc>();
 builder.Services.AddScoped<ITicketNumberingRuleSvc, TicketNumberingRuleSvc>();
 builder.Services.AddScoped<ITicketSvc, TicketSvc>();
+builder.Services.AddScoped<ICounterSessionSvc, CounterSessionSvc>();
 
 builder.Services.AddAuthorization(options =>
 {

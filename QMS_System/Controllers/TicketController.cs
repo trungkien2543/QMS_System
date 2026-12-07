@@ -53,5 +53,12 @@ namespace QMS_System.Controllers
                 StatusCodes.Status201Created,
                 ApiResponse<TicketResponse>.Ok(result, "Cấp số thành công", StatusCodes.Status201Created));
         }
+
+        [HttpPost("{id:long}/call")]
+        public async Task<IActionResult> Call(long id)
+        {
+            var data = await _ticketSvc.CallAsync(User.GetAccountId(), id);
+            return Ok(ApiResponse<CallTicketResponse>.Ok(data, "Gọi số thành công"));
+        }
     }
 }

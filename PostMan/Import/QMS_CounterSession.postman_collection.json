@@ -1,0 +1,371 @@
+{
+  "info": {
+    "name": "QMS - CounterSession",
+    "description": "Test case cho 2 API: danh sách quầy được phân công và mở phiên làm việc tại quầy. Dùng biến baseUrl và accessToken có sẵn từ mục login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "CounterSession - Danh sách quầy được phân công",
+      "description": "Test case cho API GET api/CounterSession/my-counters",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code là 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status 200\", function () { pm.expect(json.status).to.eql(200); });",
+                  "pm.test(\"data là mảng\", function () { pm.expect(json.data).to.be.an(\"array\"); });",
+                  "pm.test(\"Mỗi quầy có code, name, accessState hợp lệ (0-2)\", function () {",
+                  "    json.data.forEach(function (c) {",
+                  "        pm.expect(c.code).to.be.a(\"string\").and.not.empty;",
+                  "        pm.expect(c.name).to.be.a(\"string\").and.not.empty;",
+                  "        pm.expect([0, 1, 2]).to.include(c.accessState);",
+                  "    });",
+                  "});",
+                  "pm.test(\"Tối đa 1 quầy là quầy đang ngồi\", function () {",
+                  "    pm.expect(json.data.filter(function (c) { return c.isCurrentSession; }).length).to.be.at.most(1);",
+                  "});",
+                  "pm.test(\"Vacant thì không có người; quầy đang ngồi thì có người\", function () {",
+                  "    json.data.forEach(function (c) {",
+                  "        if (c.accessState === 0) pm.expect(c.currentStaffName).to.be.null;",
+                  "        if (c.isCurrentSession) pm.expect(c.currentStaffName).to.not.be.null;",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/CounterSession/my-counters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "CounterSession",
+                "my-counters"
+              ]
+            },
+            "description": "Đăng nhập tài khoản nhân viên đã được phân quầy rồi gửi. accessState: 0 = chưa ai truy cập, 1 = có người và đã mở quầy, 2 = có người và đang đóng quầy."
+          }
+        },
+        {
+          "name": "Không có token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code là 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/CounterSession/my-counters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "CounterSession",
+                "my-counters"
+              ]
+            },
+            "description": "Không gửi token, phải trả 401.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "CounterSession - Mở phiên làm việc tại quầy",
+      "description": "Test case cho API POST api/CounterSession/:code/open",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Mở quầy thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code là 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status 200\", function () { pm.expect(json.status).to.eql(200); });",
+                  "pm.test(\"Có sessionId và đúng quầy\", function () {",
+                  "    pm.expect(json.data.sessionId).to.be.above(0);",
+                  "    pm.expect(json.data.counterCode).to.eql(pm.request.url.variables.get(\"code\"));",
+                  "    pm.expect(json.data.counterName).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.test(\"Có startedAt\", function () { pm.expect(json.data.startedAt).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/CounterSession/:code/open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "CounterSession",
+                ":code",
+                "open"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "description": "Đổi :code thành quầy đã phân công cho tài khoản đang đăng nhập. Nếu quầy đang có người khác thì replacedStaffName là tên người bị thay thế, ngược lại là null."
+          }
+        },
+        {
+          "name": "Mở lại quầy đang ngồi (không đá ai)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code là 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status 200\", function () { pm.expect(json.status).to.eql(200); });",
+                  "pm.test(\"Trả lại session hiện tại, không có người bị thay thế\", function () {",
+                  "    pm.expect(json.data.counterCode).to.eql(pm.request.url.variables.get(\"code\"));",
+                  "    pm.expect(json.data.replacedStaffName).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/CounterSession/:code/open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "CounterSession",
+                ":code",
+                "open"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "description": "Chạy ngay sau test trên với cùng :code. Account đã ở quầy này nên API trả lại session cũ."
+          }
+        },
+        {
+          "name": "Quầy không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code là 404\", function () { pm.response.to.have.status(404); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status 404\", function () { pm.expect(json.status).to.eql(404); });",
+                  "pm.test(\"Message chứa: Không tìm thấy quầy\", function () { pm.expect(json.message).to.include(\"Không tìm thấy quầy\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/CounterSession/:code/open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "CounterSession",
+                ":code",
+                "open"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q99"
+                }
+              ]
+            },
+            "description": "Mã quầy không có trong DB."
+          }
+        },
+        {
+          "name": "Quầy chưa được phân công cho tài khoản",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code là 403\", function () { pm.response.to.have.status(403); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status 403\", function () { pm.expect(json.status).to.eql(403); });",
+                  "pm.test(\"Message chứa: chưa được phân công\", function () { pm.expect(json.message).to.include(\"chưa được phân công\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/CounterSession/:code/open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "CounterSession",
+                ":code",
+                "open"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q15"
+                }
+              ]
+            },
+            "description": "Đổi :code thành quầy có tồn tại nhưng không phân công cho tài khoản đang đăng nhập."
+          }
+        },
+        {
+          "name": "Quầy ngưng hoạt động",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code là 400\", function () { pm.response.to.have.status(400); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Body có status 400\", function () { pm.expect(json.status).to.eql(400); });",
+                  "pm.test(\"Message chứa: ngưng hoạt động\", function () { pm.expect(json.message).to.include(\"ngưng hoạt động\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/CounterSession/:code/open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "CounterSession",
+                ":code",
+                "open"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q14"
+                }
+              ]
+            },
+            "description": "Đổi :code thành quầy đã phân công cho tài khoản nhưng có Status = Inactive."
+          }
+        },
+        {
+          "name": "Không có token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code là 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/CounterSession/:code/open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "CounterSession",
+                ":code",
+                "open"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "HCM-Q01"
+                }
+              ]
+            },
+            "description": "Không gửi token, phải trả 401.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
