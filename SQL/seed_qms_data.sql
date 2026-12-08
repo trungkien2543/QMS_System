@@ -9,20 +9,40 @@
 -- QUAN TRỌNG: các enum đã đối chiếu với model:
 --   Ticket:        Waiting=0, InProgress=1, Completed=2, Skipped=3, Cancelled=4
 --   TicketHandling: Assigned=0, Called=1, Serving=2, Completed=3, Transferred=4, Skipped=5
+--   Service.CounterAssignmentMode: AtIssue=0 (phân quầy lúc cấp số), AtCall=1 (phân quầy lúc gọi)
 --   TicketNumberingRule: Scope System=0 / Service=1; CodeSource ServiceCode=0 / Manual=1;
 --                        CodePosition Prefix=0 / Suffix=1
---   CounterOperatingStatus: GIẢ ĐỊNH Offline=0, Processing=1, Closed=2, Paused=3
---     -> sửa 4 số op_* ở mục 0 nếu thứ tự enum trong code của bạn khác.
+--   CounterOperatingStatus: Offline=0, Processing=1, Closed=2, Paused=3
+-- Các enum CHƯA đối chiếu (vẫn là giả định): Device.Status, Customer.Status,
+--   News.Status, Booking.Status, Notification.Status/Channel.
+--   Hãy kiểm tra lại với code trước khi chạy.
+--
+-- THỜI GIAN (giờ Việt Nam, UTC+7):
+--   Giờ làm việc 08:00 đến 17:00, thứ 2 đến thứ 6.
+--   Ca sáng 08:00 đến 12:30, ca chiều 12:30 đến 17:00 (thay ca liền nhau, bảng _shift).
+--   Mọi phiên, phiếu, lịch hẹn trong quá khứ đều nằm trong giờ và ngày làm việc.
+--   Dữ liệu "hôm nay" (phiên đang mở, số chờ, số đang gọi/phục vụ) CHỈ được tạo khi
+--   chạy script trong giờ làm việc của ngày thường; chạy ngoài giờ thì không có.
+--
 -- PHÂN QUẦY: nhân viên được phân quầy khi cấp tài khoản (bảng AccountCounter).
---   Quản trị (ql) không ngồi quầy -> không có dòng nào trong AccountCounter.
 --   Mỗi quầy có 2 nhân viên: ca sáng và ca chiều, thay ca nên không chồng giờ.
+--   Nhân viên nv<N> làm ở quầy Q<N>, quay vòng nếu nhiều nhân viên hơn quầy.
+--
+-- TRẠNG THÁI QUẦY HÔM NAY (khi seed trong giờ làm việc), mỗi đơn vị:
+--   Quầy chưa ai truy cập            -> Offline
+--   Quầy có người, chưa mở quầy      -> Closed      (Q03, Q07)
+--   Quầy có người, đang xử lý        -> Processing  (Q01, Q02, Q04, Q05, Q06, Q08)
+--     Q01 có 1 số đã gọi (Called), Q05 có 1 số đang phục vụ (Serving),
+--     Q02, Q04, Q06, Q08 rảnh để thử gọi số tiếp theo.
+--
+-- NHỊP ĐỘ XỬ LÝ: mỗi phiếu có một "khe" riêng trong phiên; gọi trong 10% đầu khe,
+--   xử lý tối đa 50% khe, nên một quầy không bao giờ xử lý hai số cùng lúc và
+--   phiếu luôn kết thúc trước khi hết phiên.
+--
 -- ĐÁNH SỐ PHIẾU: theo quy tắc cấp số (mục 1b và 11), định dạng 3 ký tự mã + 5 chữ số:
 --   mỗi đơn vị có 1 quy tắc chung; một số dịch vụ có quy tắc riêng.
 --   Bộ đếm TicketSequences được ghi sẵn theo ngày giờ Việt Nam để số cấp thật
 --   sau khi seed tiếp nối đúng, không trùng số đã seed.
--- Các enum CHƯA đối chiếu (vẫn là giả định): Device.Status, Customer.Status,
---   News.Status, Booking.Status, Notification.Status/Channel.
---   Hãy kiểm tra lại với code trước khi chạy.
 -- =====================================================================
 
 BEGIN;
@@ -49,9 +69,8 @@ INSERT INTO _cfg(k, v) VALUES
   ('history_days', 45),             -- số ngày quá khứ có phiên làm việc
   ('tickets_per_session_min', 8),
   ('tickets_per_session_max', 14),
-  ('open_sessions_per_unit', 8),    -- số quầy đang mở hôm nay mỗi đơn vị
+  ('open_sessions_per_unit', 8),    -- số quầy (Q01..Q08) có người truy cập hôm nay mỗi đơn vị
   ('feedback_percent', 40),
-  ('closed_counter_percent', 20),   -- % quầy không có phiên mở được đặt là "đóng quầy"
   -- Enum Counter
   ('counter_active', 1),
   ('op_offline', 0), ('op_processing', 1), ('op_closed', 2), ('op_paused', 3),
@@ -90,6 +109,29 @@ CREATE FUNCTION pg_temp.rating() RETURNS smallint LANGUAGE sql VOLATILE AS $$
   SELECT (CASE WHEN r < 0.55 THEN 5 WHEN r < 0.80 THEN 4 WHEN r < 0.90 THEN 3 WHEN r < 0.96 THEN 2 ELSE 1 END)::smallint
   FROM (SELECT random() AS r) x
 $$;
+
+-- Thời điểm hiện tại theo giờ Việt Nam (không dùng current_date vì phụ thuộc múi giờ của DB)
+--   working    : đang trong giờ làm việc (thứ 2 đến thứ 6, 08:00 đến 17:00)
+--   open_shift : ca đang làm việc (1 = sáng, 2 = chiều)
+CREATE TEMP TABLE _now AS
+SELECT d.today, d.t AS now_time,
+       (extract(isodow FROM d.today) < 6
+         AND d.t >= time '08:00' AND d.t < time '17:00') AS working,
+       CASE WHEN d.t < time '12:30' THEN 1 ELSE 2 END AS open_shift
+FROM (SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS today,
+             (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::time AS t) d;
+
+-- Ca làm việc, thay ca liền nhau, phủ đúng 08:00 đến 17:00
+CREATE TEMP TABLE _shift (shift_no int PRIMARY KEY, st time NOT NULL, en time NOT NULL);
+INSERT INTO _shift VALUES (1, time '08:00', time '12:30'), (2, time '12:30', time '17:00');
+
+-- Các ngày làm việc trong quá khứ (thứ 2 đến thứ 6)
+CREATE TEMP TABLE _workdays AS
+SELECT d::date AS d
+FROM _now n
+CROSS JOIN generate_series((n.today - pg_temp.cfg('history_days')::int)::timestamp,
+                           (n.today - 1)::timestamp, interval '1 day') AS d
+WHERE extract(isodow FROM d) < 6;
 
 -- Chặn chạy trùng
 DO $$
@@ -147,7 +189,7 @@ SELECT u.prefix || '-DV' || lpad(s.n::text, 2, '0'),
        'Tiếp nhận và giải quyết thủ tục: ' || lower(s.name),
        NULL,
        120 + (random() * 780)::int,                 -- 2..15 phút
-       (random() < 0.3)::int,                       -- CounterAssignmentMode 0/1
+       (random() < 0.3)::int,                       -- CounterAssignmentMode: 0 AtIssue (70%), 1 AtCall (30%)
        CASE WHEN s.n % 10 = 0 THEN 0 ELSE 1 END,    -- mỗi đơn vị có vài dịch vụ Inactive
        u.code
 FROM _units u
@@ -192,7 +234,7 @@ WHERE sv."Status" = 1;
 
 -- ---------------------------------------------------------------------
 -- 2. QUẦY + liên kết quầy-dịch vụ
---    OperatingStatus mặc định Offline, sẽ cập nhật theo phiên làm việc ở mục 7
+--    OperatingStatus mặc định Offline (chưa ai truy cập), sẽ cập nhật theo phiên ở mục 7
 -- ---------------------------------------------------------------------
 INSERT INTO "Counters"("Code","UnitCode","Name","Description","Status","OperatingStatus")
 SELECT u.prefix || '-Q' || lpad(g::text, 2, '0'),
@@ -281,8 +323,8 @@ WHERE d."UnitCode" IN (SELECT code FROM _units) AND d."Type" IN (2, 3)
 ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------
--- 4. TÀI KHOẢN (quản trị + nhân viên)
---    Username: hn.ql01, hn.nv01 ... | nhân viên nv<N> làm ở quầy Q<N>
+-- 4. TÀI KHOẢN NHÂN VIÊN
+--    Username: hn.nv01 ... | nhân viên nv<N> làm ở quầy Q<N>
 -- ---------------------------------------------------------------------
 INSERT INTO "Accounts"("UserName","PasswordHash","Email","Phone","FullName","Avatar","UnitCode","RoleId","Status","CreatedAt","LastLoginAt")
 SELECT lower(u.prefix) || '.nv' || lpad(g::text, 2, '0'),
@@ -299,17 +341,19 @@ SELECT lower(u.prefix) || '.nv' || lpad(g::text, 2, '0'),
 FROM _units u CROSS JOIN generate_series(1, pg_temp.cfg('n_staff_per_unit')::int) g;
 
 -- Nhân viên + quầy được phân + ca làm (1 = sáng, 2 = chiều)
--- nv<N> làm ở quầy Q<N>, quay vòng nếu nhiều nhân viên hơn quầy
+--   c_idx: số thứ tự quầy (1..n_counters_per_unit), quay vòng nếu nhiều nhân viên hơn quầy
 CREATE TEMP TABLE _staff AS
-SELECT a."Id" AS account_id,
-       a."UnitCode" AS unit_code,
-       right(a."UserName", 2)::int AS n,
-       u.prefix || '-Q' || lpad((((right(a."UserName", 2)::int - 1)
-                                   % pg_temp.cfg('n_counters_per_unit')::int) + 1)::text, 2, '0') AS counter_code,
-       CASE WHEN right(a."UserName", 2)::int <= pg_temp.cfg('n_counters_per_unit') THEN 1 ELSE 2 END AS shift_no
-FROM "Accounts" a
-JOIN _units u ON u.code = a."UnitCode"
-WHERE a."UserName" LIKE lower(u.prefix) || '.nv%';
+SELECT s.account_id, s.unit_code, s.n, s.c_idx,
+       s.prefix || '-Q' || lpad(s.c_idx::text, 2, '0') AS counter_code,
+       CASE WHEN s.n <= pg_temp.cfg('n_counters_per_unit') THEN 1 ELSE 2 END AS shift_no
+FROM (
+  SELECT a."Id" AS account_id, a."UnitCode" AS unit_code, u.prefix,
+         right(a."UserName", 2)::int AS n,
+         (((right(a."UserName", 2)::int - 1) % pg_temp.cfg('n_counters_per_unit')::int) + 1)::int AS c_idx
+  FROM "Accounts" a
+  JOIN _units u ON u.code = a."UnitCode"
+  WHERE a."UserName" LIKE lower(u.prefix) || '.nv%'
+) s;
 
 -- Phân quầy cho nhân viên (quan hệ nhiều-nhiều)
 INSERT INTO "AccountCounter"("AccountsId","CountersCode")
@@ -376,6 +420,7 @@ FROM (
     ) g
     CROSS JOIN LATERAL (SELECT random() AS r) rr
 ) x;
+
 -- ---------------------------------------------------------------------
 -- 6. KHÁCH HÀNG
 -- ---------------------------------------------------------------------
@@ -394,45 +439,49 @@ INSERT INTO _cfg(k, v) SELECT 'cust_max', max("Id") FROM "Customers";
 
 -- ---------------------------------------------------------------------
 -- 7. PHIÊN LÀM VIỆC TẠI QUẦY
---    7a. Lịch sử: mỗi nhân viên làm đúng ca của mình (sáng hoặc chiều), đã kết thúc
---    7b. Hôm nay: một số quầy đang mở (EndedAt IS NULL)
---    7c. Đồng bộ Counter.OperatingStatus theo phiên
+--    7a. Lịch sử: mỗi nhân viên làm đúng ca của mình trong 08:00 đến 17:00 (ngày làm việc),
+--        thay ca không chồng giờ, đã kết thúc
+--    7b. Hôm nay: chỉ khi đang trong giờ làm việc, nhân viên của ca hiện tại truy cập quầy
+--    7c. Đồng bộ Counter.OperatingStatus theo phiên:
+--        có người + chưa mở quầy = Closed, có người + đã mở = Processing, không ai = Offline
 -- ---------------------------------------------------------------------
 INSERT INTO _cfg(k, v) SELECT 'session_base', COALESCE(max("Id"), 0) FROM "CounterSessions";
 
 INSERT INTO "CounterSessions"("StartedAt","EndedAt","AccountId","CounterCode")
-SELECT pg_temp.local_ts(d::date, sh.st) + random() * interval '10 minutes',
-       pg_temp.local_ts(d::date, sh.en) + random() * interval '10 minutes',
+SELECT pg_temp.local_ts(w.d, sh.st) + random() * interval '10 minutes',
+       pg_temp.local_ts(w.d, sh.en) - random() * interval '10 minutes',
        st.account_id,
        st.counter_code
 FROM _staff st
-CROSS JOIN generate_series(current_date - pg_temp.cfg('history_days')::int, current_date - 1, interval '1 day') d
-JOIN (VALUES (1, time '07:30', time '11:30'), (2, time '13:00', time '17:00')) AS sh(shift_no, st, en)
-  ON sh.shift_no = st.shift_no
-WHERE extract(isodow FROM d) < 6        -- thứ 2..thứ 6
-  AND random() > 0.05;                  -- ~5% ca nghỉ
+JOIN _shift sh ON sh.shift_no = st.shift_no
+CROSS JOIN _workdays w
+WHERE random() > 0.05;                  -- ~5% ca nghỉ
 
 INSERT INTO "CounterSessions"("StartedAt","EndedAt","AccountId","CounterCode")
-SELECT now() - (1 + random() * 3) * interval '1 hour', NULL, st.account_id, st.counter_code
+SELECT GREATEST(pg_temp.local_ts(n.today, sh.st), now() - (1 + random() * 3) * interval '1 hour'),
+       NULL, st.account_id, st.counter_code
 FROM _staff st
-WHERE st.shift_no = 1                    -- chỉ 1 nhân viên / quầy đang mở phiên
-  AND st.n <= pg_temp.cfg('open_sessions_per_unit');
+JOIN _now n ON n.working AND st.shift_no = n.open_shift
+JOIN _shift sh ON sh.shift_no = st.shift_no
+WHERE st.c_idx <= pg_temp.cfg('open_sessions_per_unit');   -- mỗi quầy tối đa 1 người đang mở phiên
 
--- 7c. Quầy có phiên đang mở -> đang xử lý
+-- 7c. Quầy thứ 3 và 7 có người nhưng đang đóng quầy, các quầy còn lại đang xử lý.
+--     Quầy không có người truy cập giữ nguyên Offline (mặc định lúc tạo quầy).
 UPDATE "Counters" c
-SET "OperatingStatus" = pg_temp.cfg('op_processing')::int
-WHERE EXISTS (SELECT 1 FROM "CounterSessions" s
-              WHERE s."CounterCode" = c."Code" AND s."EndedAt" IS NULL);
-
--- Quầy không có phiên mở: một phần là đóng quầy, còn lại không làm việc
-UPDATE "Counters" c
-SET "OperatingStatus" = pg_temp.cfg('op_closed')::int
-WHERE c."OperatingStatus" = pg_temp.cfg('op_offline')::int
-  AND c."UnitCode" IN (SELECT code FROM _units)
-  AND random() * 100 < pg_temp.cfg('closed_counter_percent');
+SET "OperatingStatus" = CASE WHEN st.c_idx % 4 = 3
+                             THEN pg_temp.cfg('op_closed')::int
+                             ELSE pg_temp.cfg('op_processing')::int END
+FROM "CounterSessions" s
+JOIN _staff st ON st.account_id = s."AccountId"
+WHERE s."EndedAt" IS NULL AND s."CounterCode" = c."Code";
 
 -- ---------------------------------------------------------------------
 -- 8. PHIẾU + XỬ LÝ + ĐÁNH GIÁ cho các phiên đã kết thúc
+--    Mỗi phiếu có một khe (slot) riêng trong phiên:
+--      gọi trong 10% đầu khe, gọi lại tối đa 2 lần cách nhau 90 giây,
+--      xử lý tối đa 50% khe => các phiếu cùng quầy không chồng giờ,
+--      phiếu luôn kết thúc trước khi hết phiên.
+--    Phiếu được cấp khi quầy đã mở phiên (không trước giờ bắt đầu phiên, nên không trước 08:00).
 -- ---------------------------------------------------------------------
 CREATE TEMP TABLE _sess AS
 SELECT s."Id" AS session_id, s."CounterCode" AS counter_code,
@@ -452,27 +501,25 @@ CROSS JOIN LATERAL generate_series(1, ss.cnt) AS g(k);
 
 CREATE TEMP TABLE _tl1 AS
 SELECT st.*, sv."AverageProcessingSeconds" AS avg_sec,
+       extract(epoch FROM (st.s_end - st.s_start)) / st.cnt AS slot_sec,
        (1 + (random() < 0.2)::int + (random() < 0.05)::int) AS call_count,
        (random() < 0.06) AS no_show
 FROM _stage st JOIN "Services" sv ON sv."Code" = st.service_code;
 
 CREATE TEMP TABLE _tl2 AS
-SELECT t.*,
-       t.called_at + (t.call_count - 1) * interval '90 seconds' AS last_called_at
-FROM (
-  SELECT x.*,
-         x.s_start + (x.k - 1) * ((x.s_end - x.s_start) / x.cnt) + random() * interval '120 seconds' AS called_at
-  FROM _tl1 x
-) t;
+SELECT x.*,
+       x.s_start + ((x.k - 1) * x.slot_sec + random() * 0.1 * x.slot_sec) * interval '1 second' AS called_at
+FROM _tl1 x;
 
 CREATE TEMP TABLE _tl3 AS
 SELECT t.*,
-       GREATEST(
-         LEAST(t.started_at + t.avg_sec * (0.6 + random() * 0.8) * interval '1 second', t.s_end),
-         t.started_at + interval '30 seconds') AS ended_at,
-       t.called_at - (3 + random() * 40) * interval '1 minute' AS issued_at
+       t.started_at + LEAST(t.avg_sec * (0.6 + random() * 0.8), t.slot_sec * 0.5) * interval '1 second' AS ended_at,
+       GREATEST(t.s_start, t.called_at - (3 + random() * 40) * interval '1 minute') AS issued_at
 FROM (
-  SELECT x.*, x.last_called_at + (20 + random() * 40) * interval '1 second' AS started_at
+  SELECT x.*,
+         x.called_at + (x.call_count - 1) * interval '90 seconds' AS last_called_at,
+         x.called_at + (x.call_count - 1) * interval '90 seconds'
+           + (20 + random() * 40) * interval '1 second' AS started_at
   FROM _tl2 x
 ) t;
 
@@ -525,9 +572,10 @@ SELECT setval(pg_get_serial_sequence('public."Tickets"', 'Id'), (SELECT max("Id"
 SELECT setval(pg_get_serial_sequence('public."TicketHandling"', 'Id'), (SELECT max("Id") FROM "TicketHandling"));
 
 -- ---------------------------------------------------------------------
--- 9. PHIẾU HỦY (không qua quầy), PHIẾU ĐANG CHỜ, PHIẾU ĐANG PHỤC VỤ
+-- 9. PHIẾU HỦY, SỐ ĐANG CHỜ, SỐ ĐANG GỌI/PHỤC VỤ
 -- ---------------------------------------------------------------------
--- 9a. Phiếu bị hủy ~3% tổng số phiếu đã xử lý
+-- 9a. Phiếu bị hủy ~3% tổng số phiếu đã xử lý (không qua quầy):
+--     chỉ ngày làm việc, giờ cấp 08:00 đến 16:30 nên xử lý xong trước 17:00
 INSERT INTO "Tickets"("Number","Status","ReasonCancelled","IssuedAt","CompletedAt","ServiceCode","BookingId")
 SELECT '',
        pg_temp.cfg('ticket_cancelled')::int,
@@ -537,37 +585,101 @@ SELECT '',
        (SELECT sv.code FROM _svc sv WHERE sv.rn = x.idx),
        NULL
 FROM (
-  SELECT pg_temp.local_ts(current_date - (1 + (random() * (pg_temp.cfg('history_days') - 1))::int),
-                          time '07:30' + random() * interval '9 hours') AS issued,
+  SELECT pg_temp.local_ts(wd.d, time '08:00' + random() * interval '8 hours 30 minutes') AS issued,
          1 + floor(random() * (SELECT count(*) FROM _svc))::int AS idx
-  FROM generate_series(1, (SELECT count(*) FROM _stage)::int * 3 / 100)
+  FROM generate_series(1, (SELECT count(*) FROM _stage)::int * 3 / 100) AS g(i)
+  CROSS JOIN LATERAL (SELECT d FROM _workdays WHERE g.i > 0 ORDER BY random() LIMIT 1) wd
 ) x;
 
--- 9b. Phiếu đang chờ hôm nay (4 phiếu / dịch vụ Active)
-INSERT INTO "Tickets"("Number","Status","ReasonCancelled","IssuedAt","CompletedAt","ServiceCode","BookingId")
-SELECT '', pg_temp.cfg('ticket_waiting')::int, NULL,
-       now() - (1 + random() * 90) * interval '1 minute', NULL, sv.code, NULL
-FROM _svc sv CROSS JOIN generate_series(1, 4);
+-- 9b. Số đang chờ hôm nay (4 số / dịch vụ).
+--     Chỉ dịch vụ có ít nhất 1 quầy đang xử lý phục vụ mới cấp được số
+--     (chỉ có khi seed trong giờ làm việc).
+CREATE TEMP TABLE _issuable AS
+SELECT sv.code, svc."CounterAssignmentMode" AS mode
+FROM _svc sv
+JOIN "Services" svc ON svc."Code" = sv.code
+WHERE EXISTS (
+  SELECT 1
+  FROM "CounterService" cs
+  JOIN "Counters" c ON c."Code" = cs."CountersCode"
+  WHERE cs."ServicesCode" = sv.code
+    AND c."OperatingStatus" = pg_temp.cfg('op_processing')::int);
 
--- 9c. Phiếu đang phục vụ ở các quầy đang mở (Ticket = InProgress, Handling = Serving)
+INSERT INTO _cfg(k, v) SELECT 'ticket_base_w', COALESCE(max("Id"), 0) FROM "Tickets";
+INSERT INTO _cfg(k, v) SELECT 'handling_base_w', COALESCE(max("Id"), 0) FROM "TicketHandling";
+
+CREATE TEMP TABLE _wait AS
+SELECT row_number() OVER (ORDER BY sv.code, g.k) AS n,
+       sv.code AS service_code, sv.mode,
+       -- Không cấp trước lúc có quầy đang xử lý phục vụ dịch vụ này đã mở phiên
+       GREATEST(
+         (SELECT min(s."StartedAt")
+            FROM "CounterSessions" s
+            JOIN "CounterService" cs ON cs."CountersCode" = s."CounterCode"
+            JOIN "Counters" c ON c."Code" = s."CounterCode"
+           WHERE s."EndedAt" IS NULL
+             AND cs."ServicesCode" = sv.code
+             AND c."OperatingStatus" = pg_temp.cfg('op_processing')::int),
+         now() - (1 + random() * 89) * interval '1 minute') AS issued_at
+FROM _issuable sv CROSS JOIN generate_series(1, 4) AS g(k);
+
+INSERT INTO "Tickets"("Id","Number","Status","ReasonCancelled","IssuedAt","CompletedAt","ServiceCode","BookingId")
+SELECT pg_temp.cfg('ticket_base_w') + n, '', pg_temp.cfg('ticket_waiting')::int, NULL,
+       issued_at, NULL, service_code, NULL
+FROM _wait;
+
+-- Dịch vụ phân quầy lúc cấp số (AtIssue = 0): số chờ đã thuộc 1 quầy đang xử lý (Assigned).
+-- Dịch vụ phân quầy lúc gọi (AtCall = 1): không có handling, quầy được phân khi gọi số.
+INSERT INTO "TicketHandling"("Id","Status","CallCount","CalledAt","LastCalledAt","StartedAt","EndedAt","TicketId","CounterCode","CounterSessionId","TransferredFromHandlingId")
+SELECT pg_temp.cfg('handling_base_w') + w.n, pg_temp.cfg('handling_assigned')::int, 0,
+       NULL, NULL, NULL, NULL,
+       pg_temp.cfg('ticket_base_w') + w.n, x.code, NULL, NULL
+FROM _wait w
+CROSS JOIN LATERAL (
+  SELECT c."Code" AS code
+  FROM "CounterService" cs
+  JOIN "Counters" c ON c."Code" = cs."CountersCode"
+  WHERE cs."ServicesCode" = w.service_code
+    AND c."OperatingStatus" = pg_temp.cfg('op_processing')::int
+    AND w.n > 0
+  ORDER BY random() LIMIT 1
+) x
+WHERE w.mode = 0;
+
+-- 9c. Số đang gọi/phục vụ ở các quầy đang xử lý:
+--     quầy số lẻ có số (Q01 đã gọi = Called, quầy còn lại đang phục vụ = Serving),
+--     quầy số chẵn để rảnh, quầy đang đóng thì không có số.
 CREATE TEMP TABLE _open AS
-SELECT row_number() OVER (ORDER BY s."Id") AS n, s."Id" AS session_id, s."CounterCode" AS counter_code,
+SELECT row_number() OVER (ORDER BY s."Id") AS n, s."Id" AS session_id,
+       s."CounterCode" AS counter_code, st.c_idx,
+       GREATEST(s."StartedAt", now() - interval '20 minutes') AS issued_at,
+       GREATEST(s."StartedAt", now() - interval '8 minutes')  AS called_at,
+       GREATEST(s."StartedAt", now() - interval '6 minutes')  AS started_at,
        (SELECT cs."ServicesCode" FROM "CounterService" cs
          WHERE cs."CountersCode" = s."CounterCode" ORDER BY random() LIMIT 1) AS service_code
 FROM "CounterSessions" s
-WHERE s."EndedAt" IS NULL AND s."Id" > pg_temp.cfg('session_base');
+JOIN _staff st ON st.account_id = s."AccountId"
+JOIN "Counters" c ON c."Code" = s."CounterCode"
+WHERE s."EndedAt" IS NULL AND s."Id" > pg_temp.cfg('session_base')
+  AND c."OperatingStatus" = pg_temp.cfg('op_processing')::int
+  AND st.c_idx % 2 = 1;
 
-INSERT INTO _cfg(k, v) SELECT 'ticket_base2', max("Id") FROM "Tickets";
-INSERT INTO _cfg(k, v) SELECT 'handling_base2', max("Id") FROM "TicketHandling";
+INSERT INTO _cfg(k, v) SELECT 'ticket_base2', COALESCE(max("Id"), 0) FROM "Tickets";
+INSERT INTO _cfg(k, v) SELECT 'handling_base2', COALESCE(max("Id"), 0) FROM "TicketHandling";
 
 INSERT INTO "Tickets"("Id","Number","Status","ReasonCancelled","IssuedAt","CompletedAt","ServiceCode","BookingId")
 SELECT pg_temp.cfg('ticket_base2') + n, '', pg_temp.cfg('ticket_serving')::int, NULL,
-       now() - interval '20 minutes', NULL, service_code, NULL
+       issued_at, NULL, service_code, NULL
 FROM _open;
 
 INSERT INTO "TicketHandling"("Id","Status","CallCount","CalledAt","LastCalledAt","StartedAt","EndedAt","TicketId","CounterCode","CounterSessionId","TransferredFromHandlingId")
-SELECT pg_temp.cfg('handling_base2') + n, pg_temp.cfg('handling_serving')::int, 1,
-       now() - interval '8 minutes', now() - interval '8 minutes', now() - interval '6 minutes', NULL,
+SELECT pg_temp.cfg('handling_base2') + n,
+       CASE WHEN c_idx = 1 THEN pg_temp.cfg('handling_called')::int ELSE pg_temp.cfg('handling_serving')::int END,
+       1,
+       called_at,
+       called_at,
+       CASE WHEN c_idx = 1 THEN NULL ELSE started_at END,
+       NULL,
        pg_temp.cfg('ticket_base2') + n, counter_code, session_id, NULL
 FROM _open;
 
@@ -575,7 +687,7 @@ SELECT setval(pg_get_serial_sequence('public."Tickets"', 'Id'), (SELECT max("Id"
 SELECT setval(pg_get_serial_sequence('public."TicketHandling"', 'Id'), (SELECT max("Id") FROM "TicketHandling"));
 
 -- ---------------------------------------------------------------------
--- 10. LỊCH HẸN
+-- 10. LỊCH HẸN (chỉ khung giờ trong ngày làm việc)
 -- ---------------------------------------------------------------------
 INSERT INTO "Bookings"("SlotStartAt","SlotEndAt","Status","QrCode","CreatedAt","CustomerId","ServiceCode")
 SELECT b.slot,
@@ -595,12 +707,13 @@ FROM (
   SELECT i,
          random() AS r,
          random() AS r2,
-         pg_temp.local_ts(current_date + ((random() * 44)::int - 30),
+         pg_temp.local_ts((SELECT today FROM _now) + ((random() * 44)::int - 30),
                           time '08:00' + ((random() * 16)::int) * interval '30 minutes') AS slot,
          (pg_temp.cfg('cust_min') + floor(random() * (pg_temp.cfg('cust_max') - pg_temp.cfg('cust_min') + 1)))::int AS cust,
          1 + floor(random() * (SELECT count(*) FROM _svc))::int AS idx
   FROM generate_series(1, pg_temp.cfg('n_bookings')::int) i
-) b;
+) b
+WHERE extract(isodow FROM b.slot AT TIME ZONE 'Asia/Ho_Chi_Minh') < 6;   -- bỏ khung giờ cuối tuần
 
 -- Ghép các lịch hẹn "đã đến" với phiếu đã hoàn thành cùng dịch vụ (1 lịch hẹn - tối đa 1 phiếu)
 WITH t AS (
