@@ -7,13 +7,12 @@ using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.TicketNumberRule;
 using QMS_System.ViewModels;
 using AutoMapper.QueryableExtensions;
+using QMS_System.Helpers.Extensions;
 
 namespace QMS_System.Services
 {
     public class TicketNumberingRuleSvc : ITicketNumberingRuleSvc
     {
-        private static readonly TimeSpan _vnOffset = TimeSpan.FromHours(7);
-
         private readonly MyDBContext _db;
         private readonly IMapper _mapper;
 
@@ -177,7 +176,7 @@ namespace QMS_System.Services
 
             var rule = await FindRuleAsync(service);
 
-            var today = TodayVn();
+            var today = TimeHelper.TodayStartUtc();
 
             var last = await _db.TicketSequences
                 .AsNoTracking()
@@ -210,7 +209,7 @@ namespace QMS_System.Services
 
             var code = TicketNumberFormatter.ResolveCode(rule.CodeSource, rule.ManualCode, service.Code);
 
-            var last = await NextNumberAsync(rule.Id, TodayVn(), rule.StartNumber);
+            var last = await NextNumberAsync(rule.Id, TimeHelper.TodayStartUtc(), rule.StartNumber);
 
             return TicketNumberFormatter.Format(code, last, rule.CodePosition);
         }
@@ -294,15 +293,6 @@ namespace QMS_System.Services
                 throw new BadRequestException(
                     $"Mã dịch vụ phải có tối thiểu {TicketNumberFormatter.CodeLength} ký tự để dùng làm mã cấp số");
             }
-        }
-
-        // Hàm trả về ngày hiện tại của Việt Nam so với UTC0 để tiến hành bốc số cho đúng
-        // Vì nếu dùng UTC 0 thì sẽ đến lúc ở Việt Nam đang trong h làm việc mà UTC qua ngày mới là hệ thống reset số lại
-        private static DateTimeOffset TodayVn()
-        {
-            var now = DateTimeOffset.UtcNow.ToOffset(_vnOffset);
-            return new DateTimeOffset(now.Year, now.Month, now.Day, 0, 0, 0, _vnOffset)
-                .ToUtcOffset();
         }
 
         // Upsert: chưa có dòng của (quy tắc, ngày) thì thêm với StartNumber, có rồi thì tăng 1

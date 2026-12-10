@@ -1,6 +1,6 @@
 ﻿namespace QMS_System.Helpers
 {
-    public static class VietnamTimeHelper
+    public static class TimeHelper
     {
         public static readonly TimeSpan Offset = TimeSpan.FromHours(7);
 
@@ -11,6 +11,11 @@
         public static DateTimeOffset Now()
         {
             return DateTimeOffset.UtcNow.ToOffset(Offset);
+        }
+
+        public static DateTimeOffset NowUtc()
+        {
+            return DateTimeOffset.UtcNow;
         }
 
         // Lấy 00:00 hôm nay theo giờ Việt Nam
@@ -29,7 +34,7 @@
         // Thời gian còn lại đến 00:00 ngày mai
         public static TimeSpan TimeUntilNextMidnight()
         {
-            return TodayStart().AddDays(1) - DateTimeOffset.UtcNow;
+            return TodayStart().AddDays(1) - NowUtc();
         }
 
         // Kiểm tra giờ làm việc
@@ -37,6 +42,20 @@
         {
             var time = now.ToOffset(Offset).TimeOfDay;
             return time >= Open && time < Close;
+        }
+
+        // Hiển thị theo giờ Việt Nam
+        public static string FormatTime(DateTimeOffset? value)
+        {
+            return value.HasValue
+                ? value.Value.ToOffset(TimeHelper.Offset).ToString("dd/MM/yyyy HH:mm:ss")
+                : "";
+        }
+
+        // Đổi một mốc thời gian bất kỳ về UTC (offset 0), Npgsql chỉ nhận timestamptz với offset 0
+        public static DateTimeOffset ToUtc(this DateTimeOffset value)
+        {
+            return value.ToOffset(TimeSpan.Zero);
         }
     }
 }

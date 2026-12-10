@@ -3,6 +3,7 @@ using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using QMS_System.Exceptions;
 using QMS_System.Helpers;
+using QMS_System.Helpers.Extensions;
 using QMS_System.Models;
 using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.Counter;
@@ -14,11 +15,13 @@ namespace QMS_System.Services
     {
         private readonly MyDBContext _db;
         private readonly IMapper _mapper;
+        private readonly ITicketTransferSvc _ticketTransferSvc;
 
-        public CounterSessionSvc(MyDBContext db, IMapper mapper)
+        public CounterSessionSvc(MyDBContext db, IMapper mapper, ITicketTransferSvc ticketTransferSvc)
         {
             _db = db;
             _mapper = mapper;
+            _ticketTransferSvc = ticketTransferSvc;
         }
 
         public async Task<List<MyCounterResponse>> GetMyCountersAsync(int accountId)
@@ -130,6 +133,7 @@ namespace QMS_System.Services
                 ReplacedStaffName = replacedStaffName
             };
         }
+
         public async Task<CounterReceivingResponse> SetReceivingAsync(int accountId, bool isReceiving)
         {
             var session = await _db.CounterSessions
@@ -169,7 +173,41 @@ namespace QMS_System.Services
             return _mapper.Map<CounterReceivingResponse>(counter);
         }
 
+        public async Task SetCounterOpenAsync(int accountId, bool isOpen)
+        {
+            var counter = await _db.GetWorkingCounterAsync(accountId);
 
+            var isCurrentlyOpen = counter.OperatingStatus is CounterOperatingStatus.Processing
+                                                          or CounterOperatingStatus.Paused;
+
+            if (isOpen == isCurrentlyOpen)
+                throw new ConflictException(isCurrentlyOpen ? "Quầy đang mở" : "Quầy đã đóng");
+
+            if (isOpen)
+            {
+                if (counter.Status != CounterStatus.Active)
+                    throw new BadRequestException($"Quầy {counter.Name} đang không hoạt động");
+
+                counter.OperatingStatus = CounterOperatingStatus.Processing;
+            }
+            else
+            {
+                // Đang có yêu cầu nhận chuyển quầy chưa phản hồi
+                await _ticketTransferSvc.EnsureCanCloseAsync(counter.Code);
+
+                // Còn số cần xử lý
+                var remaining = await _db.TicketHandlings
+                    .CountAsync(h => h.CounterCode == counter.Code && h.EndedAt == null);
+
+                if (remaining > 0)
+                    throw new ConflictException(
+                        $"Quầy còn {remaining} số cần xử lý, vui lòng hủy hoặc chuyển quầy các số này trước khi đóng quầy");
+
+                counter.OperatingStatus = CounterOperatingStatus.Closed;
+            }
+
+            await _db.SaveChangesSafeAsync();
+        }
 
 
         // ========================== private method ===============================

@@ -3,6 +3,7 @@ using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using QMS_System.Exceptions;
 using QMS_System.Helpers;
+using QMS_System.Helpers.Extensions;
 using QMS_System.Models;
 using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.TransferTicket;
@@ -26,7 +27,7 @@ namespace QMS_System.Services
         public async Task<List<TicketTransferResponse>> TransferAsync(int accountId, TransferTicketRequest request)
         {
             // Kiểm tra phiên làm việc
-            var session = await GetOpenSessionAsync(accountId);
+            var session = await _db.GetOpenSessionAsync(accountId);
 
             if (request.ToCounterCode == session.CounterCode)
                 throw new BadRequestException("Không thể chuyển sang chính quầy đang làm việc");
@@ -60,7 +61,7 @@ namespace QMS_System.Services
             if (tickets.Count != ticketIds.Count)
                 throw new NotFoundException("Không tìm thấy một hoặc nhiều phiếu");
 
-            var now = DateTimeOffset.UtcNow;
+            var now = TimeHelper.NowUtc();
 
             foreach (var ticket in tickets)
             {
@@ -99,7 +100,7 @@ namespace QMS_System.Services
         // Quầy nhận xem các yêu cầu đang chờ
         public async Task<List<TicketTransferResponse>> GetIncomingAsync(int accountId)
         {
-            var session = await GetOpenSessionAsync(accountId);
+            var session = await _db.GetOpenSessionAsync(accountId);
 
             return await _db.TicketTransfers.AsNoTracking()
                 .Where(t => t.ToCounterCode == session.CounterCode
@@ -117,8 +118,9 @@ namespace QMS_System.Services
             var transfers = await LoadRespondableAsync(accountId, ids);
 
             // Chấp nhận từng yêu cầu
+            var now = TimeHelper.NowUtc();
             foreach (var transfer in transfers)
-                Resolve(transfer, TicketTransferStatus.Accepted, accountId);
+                Resolve(transfer, TicketTransferStatus.Accepted, now, accountId);
 
             await _db.SaveChangesSafeAsync();
 
@@ -133,8 +135,9 @@ namespace QMS_System.Services
             // validate cho chuỗi lý do
             var reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
 
+            var now = TimeHelper.NowUtc();
             foreach (var transfer in transfers)
-                Resolve(transfer, TicketTransferStatus.Rejected, accountId, reason);
+                Resolve(transfer, TicketTransferStatus.Accepted, now, accountId);
 
             await _db.SaveChangesSafeAsync();
 
@@ -145,7 +148,7 @@ namespace QMS_System.Services
         // Mục đích không cho quầy đóng khi mà còn yêu cầu chuyển đến chưa hết hạn
         public async Task EnsureCanCloseAsync(string counterCode)
         {
-            var now = DateTimeOffset.UtcNow;
+            var now = TimeHelper.NowUtc();
 
             // Yêu cầu quá 120 giây coi như đã tự nhận, không còn chặn đóng quầy
             var fromNames = await _db.TicketTransfers.AsNoTracking()
@@ -164,7 +167,7 @@ namespace QMS_System.Services
         // Worker gọi định kỳ: yêu cầu quá 120 giây thì tự nhận cho quầy được chuyển
         public async Task ProcessExpiredAsync()
         {
-            var now = DateTimeOffset.UtcNow;
+            var now = TimeHelper.NowUtc();
 
             // Tìm các yêu cầu hết hạn
             var transfers = await _db.TicketTransfers
@@ -180,23 +183,23 @@ namespace QMS_System.Services
             {
                 // Chỉ trả về khi quầy bị vô hiệu hóa hẳn; Paused/Closed vẫn tự nhận
                 if (transfer.ToCounter.Status == CounterStatus.Active)
-                    Resolve(transfer, TicketTransferStatus.AutoAccepted, null);
+                    Resolve(transfer, TicketTransferStatus.AutoAccepted, now, null);
                 else
-                    Resolve(transfer, TicketTransferStatus.Rejected, null,
-                        $"Quầy {transfer.ToCounter.Name} đang không hoạt động, tự động trả về quầy yêu cầu");
+                    Resolve(transfer, TicketTransferStatus.Rejected, now, null,
+                                $"Quầy {transfer.ToCounter.Name} đang không hoạt động, tự động trả về quầy yêu cầu");
             }
 
             await _db.SaveChangesSafeAsync();
         }
 
         // Chốt yêu cầu: tiếp nhận (tay hoặc tự động) thì giao cho quầy nhận, từ chối thì trả về quầy yêu cầu
-        private void Resolve(TicketTransfer transfer, TicketTransferStatus status, int? accountId, string? reason = null)
+        private void Resolve(TicketTransfer transfer, TicketTransferStatus status,
+    DateTimeOffset now, int? accountId, string? reason = null)
         {
-            // Xác định yêu cầu có phải chấp nhận hay không
             var accepted = status is TicketTransferStatus.Accepted or TicketTransferStatus.AutoAccepted;
 
             transfer.Status = status;
-            transfer.RespondedAt = DateTimeOffset.UtcNow;
+            transfer.RespondedAt = now;
             transfer.RespondedByAccountId = accountId;
             transfer.RejectReason = reason;
             transfer.Ticket.Status = TicketStatus.Waiting;
@@ -213,7 +216,7 @@ namespace QMS_System.Services
         // Nạp các yêu cầu và kiểm tra quầy của người gọi có quyền phản hồi
         private async Task<List<TicketTransfer>> LoadRespondableAsync(int accountId, List<long> ids)
         {
-            var session = await GetOpenSessionAsync(accountId);
+            var session = await _db.GetOpenSessionAsync(accountId);
 
             var transfers = await _db.TicketTransfers
                 .Include(t => t.Ticket)
@@ -234,13 +237,6 @@ namespace QMS_System.Services
             }
 
             return transfers;
-        }
-
-        private async Task<CounterSession> GetOpenSessionAsync(int accountId)
-        {
-            return await _db.CounterSessions.AsNoTracking()
-                .FirstOrDefaultAsync(s => s.AccountId == accountId && s.EndedAt == null)
-                ?? throw new BadRequestException("Bạn chưa mở phiên làm việc tại quầy nào");
         }
 
         private async Task<List<TicketTransferResponse>> GetResponsesAsync(List<long> ids)

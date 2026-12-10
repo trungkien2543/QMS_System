@@ -8,5 +8,6 @@ namespace QMS_System.Services.Interfaces
         Task<List<MyCounterResponse>> GetMyCountersAsync(int accountId);
         Task<OpenCounterSessionResponse> OpenAsync(int accountId, string counterCode);
         Task<CounterReceivingResponse> SetReceivingAsync(int accountId, bool isReceiving);
+        Task SetCounterOpenAsync(int accountId, bool isOpen);
     }
 }

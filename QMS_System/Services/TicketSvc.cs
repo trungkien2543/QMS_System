@@ -10,6 +10,7 @@ using ClosedXML.Excel;
 using QMS_System.Helpers;
 using Microsoft.Extensions.Caching.Memory;
 using DotNetEnv;
+using QMS_System.Helpers.Extensions;
 
 namespace QMS_System.Services
 {
@@ -119,9 +120,9 @@ namespace QMS_System.Services
                 sheet.Cell(r, 1).Value = i + 1;
                 sheet.Cell(r, 2).Value = t.Number;
                 sheet.Cell(r, 3).Value = t.StaffName ?? "";
-                sheet.Cell(r, 4).Value = FormatTime(t.IssuedAt);
-                sheet.Cell(r, 5).Value = FormatTime(t.StartedAt);
-                sheet.Cell(r, 6).Value = FormatTime(t.CompletedAt);
+                sheet.Cell(r, 4).Value = TimeHelper.FormatTime(t.IssuedAt);
+                sheet.Cell(r, 5).Value = TimeHelper.FormatTime(t.StartedAt);
+                sheet.Cell(r, 6).Value = TimeHelper.FormatTime(t.CompletedAt);
                 sheet.Cell(r, 7).Value = $"{t.ServiceName} ({t.ServiceCode})";
                 sheet.Cell(r, 8).Value = t.CustomerName ?? "";
                 sheet.Cell(r, 9).Value = t.CounterName ?? "";
@@ -153,7 +154,7 @@ namespace QMS_System.Services
             }
 
             // 2. Ngoài giờ làm việc (08:00 - 17:00)
-            if (!VietnamTimeHelper.IsWithinWorkingHours(DateTimeOffset.UtcNow))
+            if (!TimeHelper.IsWithinWorkingHours(DateTimeOffset.UtcNow))
             {
                 throw new BadRequestException("Hiện đã ngoài giờ làm việc (08:00 - 17:00), không thể cấp số");
             }
@@ -328,7 +329,7 @@ namespace QMS_System.Services
                 .Select(s => s.Code)
                 .ToListAsync();
 
-            var todayStart = VietnamTimeHelper.TodayStart();
+            var todayStart = TimeHelper.TodayStart();
 
             var ticketId = await _db.Tickets
                 .Where(t => t.Status == TicketStatus.Waiting && t.IssuedAt >= todayStart)
@@ -493,26 +494,19 @@ namespace QMS_System.Services
 
             if (filter.IssuedFrom.HasValue)
             {
-                var from = filter.IssuedFrom.Value.ToUtcOffset();
+                var from = filter.IssuedFrom.Value.ToUtc();
                 query = query.Where(t => t.IssuedAt >= from);
             }
 
             if (filter.IssuedTo.HasValue)
             {
-                var to = filter.IssuedTo.Value.ToUtcOffset();
+                var to = filter.IssuedTo.Value.ToUtc();
                 query = query.Where(t => t.IssuedAt <= to);
             }
 
             return query;
         }
 
-        // Hiển thị theo giờ Việt Nam
-        private static string FormatTime(DateTimeOffset? value)
-        {
-            return value.HasValue
-                ? value.Value.ToOffset(VietnamTimeHelper.Offset).ToString("dd/MM/yyyy HH:mm:ss")
-                : "";
-        }
 
         private static string StatusText(TicketStatus status)
         {

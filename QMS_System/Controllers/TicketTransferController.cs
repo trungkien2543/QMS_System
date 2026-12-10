@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using QMS_System.Helpers;
+using QMS_System.Helpers.Extensions;
 using QMS_System.Services;
 using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels;

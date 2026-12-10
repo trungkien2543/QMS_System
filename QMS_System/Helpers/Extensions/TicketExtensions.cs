@@ -1,7 +1,7 @@
 ﻿using QMS_System.Exceptions;
 using QMS_System.Models;
 
-namespace QMS_System.Helpers
+namespace QMS_System.Helpers.Extensions
 {
     public static class TicketExtensions
     {

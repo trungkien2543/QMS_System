@@ -2,10 +2,10 @@
 using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.Device;
 using QMS_System.ViewModels;
-using QMS_System.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using QMS_System.Authorization;
 using QMS_System.Constants;
+using QMS_System.Helpers.Extensions;
 
 namespace QMS_System.Controllers
 {

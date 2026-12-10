@@ -6,6 +6,7 @@ using QMS_System.Services;
 using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.Ticket;
 using QMS_System.ViewModels;
+using QMS_System.Helpers.Extensions;
 
 namespace QMS_System.Controllers
 {
@@ -38,7 +39,7 @@ namespace QMS_System.Controllers
         {
             var bytes = await _ticketSvc.ExportAsync(filter, User.GetUnitCode());
 
-            var vnNow = VietnamTimeHelper.Now();
+            var vnNow = TimeHelper.Now();
             var fileName = $"DanhSachPhieu_{vnNow:yyyyMMdd_HHmmss}.xlsx";
 
             return File(bytes, XlsxContentType, fileName);

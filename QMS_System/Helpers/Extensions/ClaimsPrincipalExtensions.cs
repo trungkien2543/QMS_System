@@ -1,7 +1,7 @@
 ﻿using QMS_System.Exceptions;
 using System.Security.Claims;
 
-namespace QMS_System.Helpers
+namespace QMS_System.Helpers.Extensions
 {
     public static class ClaimsPrincipalExtensions
     {

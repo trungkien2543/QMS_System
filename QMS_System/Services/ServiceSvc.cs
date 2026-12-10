@@ -7,6 +7,7 @@ using QMS_System.ViewModels.Service;
 using QMS_System.ViewModels;
 using AutoMapper.QueryableExtensions;
 using QMS_System.Helpers;
+using QMS_System.Helpers.Extensions;
 
 namespace QMS_System.Services
 {
@@ -125,26 +126,26 @@ namespace QMS_System.Services
 
             if (filter.IssuedFrom.HasValue)
             {
-                var issuedFrom = filter.IssuedFrom.Value.ToUtcOffset();
+                var issuedFrom = filter.IssuedFrom.Value.ToUtc();
                 query = query.Where(t => t.IssuedAt >= issuedFrom);
             }
 
             if (filter.IssuedTo.HasValue)
             {
-                var issuedTo = filter.IssuedTo.Value.ToUtcOffset();
+                var issuedTo = filter.IssuedTo.Value.ToUtc();
                 query = query.Where(t => t.IssuedAt <= issuedTo);
             }
 
             if (filter.HandlingFrom.HasValue)
             {
-                var handlingFrom = filter.HandlingFrom.Value.ToUtcOffset();
+                var handlingFrom = filter.HandlingFrom.Value.ToUtc();
                 query = query.Where(t => t.TicketHandlings.Any(h =>
                     h.StartedAt != null && h.StartedAt >= handlingFrom));
             }
 
             if (filter.HandlingTo.HasValue)
             {
-                var handlingTo = filter.HandlingTo.Value.ToUtcOffset();
+                var handlingTo = filter.HandlingTo.Value.ToUtc();
                 query = query.Where(t => t.TicketHandlings.Any(h =>
                     h.StartedAt != null && h.StartedAt <= handlingTo));
             }

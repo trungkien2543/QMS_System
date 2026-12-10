@@ -30,7 +30,7 @@ namespace QMS_System.Workers
                     await ResumePausedCountersAsync();
 
                     // Cộng thêm 10 giây để chắc chắn đã sang ngày mới khi tỉnh dậy
-                    delay = VietnamTimeHelper.TimeUntilNextMidnight() + TimeSpan.FromSeconds(10);
+                    delay = TimeHelper.TimeUntilNextMidnight() + TimeSpan.FromSeconds(10);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -46,7 +46,10 @@ namespace QMS_System.Workers
         {
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<MyDBContext>();
-            var todayStart = VietnamTimeHelper.TodayStart();
+
+            // Đầu ngày Việt Nam, chuyển sang UTC trước khi truy vấn PostgreSQL
+            var todayStart = TimeHelper.TodayStart().ToUniversalTime();
+
 
             var count = await db.Counters
                 .Where(c => c.OperatingStatus == CounterOperatingStatus.Paused
