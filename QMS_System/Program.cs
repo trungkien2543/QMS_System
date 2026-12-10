@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.OpenApi.Models;
+using QMS_System.Workers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +50,7 @@ builder.Services.AddScoped<IDeviceSvc, DeviceSvc>();
 builder.Services.AddScoped<ITicketNumberingRuleSvc, TicketNumberingRuleSvc>();
 builder.Services.AddScoped<ITicketSvc, TicketSvc>();
 builder.Services.AddScoped<ICounterSessionSvc, CounterSessionSvc>();
+builder.Services.AddHostedService<CounterReceivingResetWorker>();
 
 builder.Services.AddAuthorization(options =>
 {

@@ -27,6 +27,9 @@ namespace QMS_System.Models
         public DateTimeOffset IssuedAt { get; set; }
         public DateTimeOffset? CompletedAt { get; set; }
 
+        // Số ưu tiên được gọi trước các số thường
+        public bool IsPriority { get; set; }
+
         // Khóa ngoại
         [Required]
         [StringLength(50)]

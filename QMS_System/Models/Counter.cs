@@ -37,6 +37,10 @@ namespace QMS_System.Models
 
         public CounterStatus Status { get; set; } = CounterStatus.Active;
 
+        // Thời điểm ngưng nhận số, dùng để tự bật lại khi qua ngày mới
+        public DateTimeOffset? PausedAt { get; set; }
+
+
         public CounterOperatingStatus OperatingStatus { get; set; } = CounterOperatingStatus.Offline;
 
         public ICollection<Service> Services { get; set; } = new List<Service>();

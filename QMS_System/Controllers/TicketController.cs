@@ -38,7 +38,7 @@ namespace QMS_System.Controllers
         {
             var bytes = await _ticketSvc.ExportAsync(filter, User.GetUnitCode());
 
-            var vnNow = DateTimeOffset.UtcNow.ToOffset(WorkingTime.VnOffset);
+            var vnNow = VietnamTimeHelper.Now();
             var fileName = $"DanhSachPhieu_{vnNow:yyyyMMdd_HHmmss}.xlsx";
 
             return File(bytes, XlsxContentType, fileName);
@@ -59,6 +59,41 @@ namespace QMS_System.Controllers
         {
             var data = await _ticketSvc.CallAsync(User.GetAccountId(), id);
             return Ok(ApiResponse<CallTicketResponse>.Ok(data, "Gọi số thành công"));
+        }
+
+        [HttpPost("call-next")]
+        public async Task<IActionResult> CallNext()
+        {
+            var data = await _ticketSvc.CallNextAsync(User.GetAccountId());
+            return Ok(ApiResponse<CallTicketResponse>.Ok(data, "Gọi số thành công"));
+        }
+
+        [HttpPost("complete")]
+        public async Task<IActionResult> Complete()
+        {
+            var data = await _ticketSvc.CompleteAsync(User.GetAccountId());
+            return Ok(ApiResponse<TicketFinishResponse>.Ok(data, "Hoàn thành phiếu thành công"));
+        }
+
+        [HttpPost("skip")]
+        public async Task<IActionResult> Skip()
+        {
+            var data = await _ticketSvc.SkipAsync(User.GetAccountId());
+            return Ok(ApiResponse<TicketFinishResponse>.Ok(data, "Đã bỏ qua số, khách vắng mặt"));
+        }
+
+        [HttpPost("{code}/recall")]
+        public async Task<IActionResult> Recall(string code)
+        {
+            var data = await _ticketSvc.RecallAsync(User.GetAccountId(), code);
+            return Ok(ApiResponse<CallTicketResponse>.Ok(data, "Gọi lại số thành công"));
+        }
+
+        [HttpPost("{id:long}/priority")]
+        public async Task<IActionResult> SetPriority(long id)
+        {
+            var data = await _ticketSvc.SetPriorityAsync(User.GetUnitCode(), id);
+            return Ok(ApiResponse<SetTicketPriorityResponse>.Ok(data, "Đã đặt số thành số ưu tiên"));
         }
     }
 }

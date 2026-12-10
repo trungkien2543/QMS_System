@@ -5,6 +5,7 @@ using QMS_System.Exceptions;
 using QMS_System.Helpers;
 using QMS_System.Models;
 using QMS_System.Services.Interfaces;
+using QMS_System.ViewModels.Counter;
 using QMS_System.ViewModels.CounterSession;
 
 namespace QMS_System.Services
@@ -129,6 +130,45 @@ namespace QMS_System.Services
                 ReplacedStaffName = replacedStaffName
             };
         }
+        public async Task<CounterReceivingResponse> SetReceivingAsync(int accountId, bool isReceiving)
+        {
+            var session = await _db.CounterSessions
+                .Include(s => s.Counter)
+                .FirstOrDefaultAsync(s => s.AccountId == accountId && s.EndedAt == null)
+                ?? throw new BadRequestException("Bạn chưa truy cập quầy nào, vui lòng mở phiên làm việc trước");
+
+            var counter = session.Counter;
+
+            if (isReceiving)
+            {
+                // Đang nhận số rồi thì giữ nguyên
+                if (counter.OperatingStatus != CounterOperatingStatus.Processing)
+                {
+                    if (counter.OperatingStatus != CounterOperatingStatus.Paused)
+                        throw new BadRequestException("Quầy chưa mở, không thể bật nhận số");
+
+                    counter.OperatingStatus = CounterOperatingStatus.Processing;
+                    counter.PausedAt = null;
+                    await _db.SaveChangesSafeAsync();
+                }
+            }
+            else
+            {
+                // Đang ngưng rồi thì giữ nguyên
+                if (counter.OperatingStatus != CounterOperatingStatus.Paused)
+                {
+                    if (counter.OperatingStatus != CounterOperatingStatus.Processing)
+                        throw new BadRequestException("Quầy chưa mở, không thể ngưng nhận số");
+
+                    counter.OperatingStatus = CounterOperatingStatus.Paused;
+                    counter.PausedAt = DateTimeOffset.UtcNow;
+                    await _db.SaveChangesSafeAsync();
+                }
+            }
+
+            return _mapper.Map<CounterReceivingResponse>(counter);
+        }
+
 
 
 

@@ -219,6 +219,9 @@ namespace QMS_System.Migrations
                     b.Property<int>("OperatingStatus")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("PausedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -553,6 +556,11 @@ namespace QMS_System.Migrations
 
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsPriority")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<DateTimeOffset>("IssuedAt")
                         .ValueGeneratedOnAdd()

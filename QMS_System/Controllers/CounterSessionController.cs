@@ -4,6 +4,7 @@ using QMS_System.Helpers;
 using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.CounterSession;
 using QMS_System.ViewModels;
+using QMS_System.ViewModels.Counter;
 
 namespace QMS_System.Controllers
 {
@@ -30,6 +31,14 @@ namespace QMS_System.Controllers
         {
             var data = await _counterSessionSvc.OpenAsync(User.GetAccountId(), code);
             return Ok(ApiResponse<OpenCounterSessionResponse>.Ok(data, "Mở phiên làm việc thành công"));
+        }
+
+        [HttpPut("receiving/{isReceiving:bool}")]
+        public async Task<IActionResult> SetReceiving(bool isReceiving)
+        {
+            var data = await _counterSessionSvc.SetReceivingAsync(User.GetAccountId(), isReceiving);
+            return Ok(ApiResponse<CounterReceivingResponse>.Ok(
+                data, isReceiving ? "Quầy đã nhận số trở lại" : "Quầy đã ngưng nhận số"));
         }
     }
 }

@@ -43,15 +43,22 @@ namespace QMS_System.Services
         // ===== Danh sách =====
 
         public async Task<PagedResponse<TicketResponse>> GetListAsync(
-            PagingRequest paging, TicketFilter filter, string unitCode)
+     PagingRequest paging, TicketFilter filter, string unitCode)
         {
             var query = BuildQuery(filter, unitCode);
 
             var totalItems = await query.CountAsync();
 
-            var items = await query
-                .OrderByDescending(t => t.IssuedAt)
-                .ThenByDescending(t => t.Id)
+            var ordered = filter.PriorityFirst
+                ? query
+                    .OrderByDescending(t => t.IsPriority && t.Status == TicketStatus.Waiting)
+                    .ThenByDescending(t => t.IssuedAt)
+                    .ThenByDescending(t => t.Id)
+                : query
+                    .OrderByDescending(t => t.IssuedAt)
+                    .ThenByDescending(t => t.Id);
+
+            var items = await ordered
                 .Skip(paging.Skip)
                 .Take(paging.PageSize)
                 .ProjectTo<TicketResponse>(_mapper.ConfigurationProvider)
@@ -146,7 +153,7 @@ namespace QMS_System.Services
             }
 
             // 2. Ngoài giờ làm việc (08:00 - 17:00)
-            if (!WorkingTime.IsWithinWorkingHours(DateTimeOffset.UtcNow))
+            if (!VietnamTimeHelper.IsWithinWorkingHours(DateTimeOffset.UtcNow))
             {
                 throw new BadRequestException("Hiện đã ngoài giờ làm việc (08:00 - 17:00), không thể cấp số");
             }
@@ -201,7 +208,8 @@ namespace QMS_System.Services
 
             var counter = session.Counter;
 
-            if (counter.OperatingStatus != CounterOperatingStatus.Processing)
+            // Thay điều kiện kiểm tra trạng thái quầy cũ
+            if (counter.OperatingStatus is not (CounterOperatingStatus.Processing or CounterOperatingStatus.Paused))
                 throw new BadRequestException("Quầy chưa mở, vui lòng mở quầy trước khi gọi số");
 
             // Tìm số thứ tự 
@@ -242,6 +250,10 @@ namespace QMS_System.Services
 
             if (handling == null)
             {
+                // Số chưa phân quầy: quầy đang ngưng nhận số thì không lấy thêm
+                if (counter.OperatingStatus == CounterOperatingStatus.Paused)
+                    throw new BadRequestException("Quầy đang ngưng nhận số, chỉ gọi được số đã phân cho quầy");
+
                 // Chưa phân quầy: phân luôn cho quầy đang gọi
                 handling = new TicketHandling
                 {
@@ -292,7 +304,141 @@ namespace QMS_System.Services
             return response;
         }
 
-        
+        // ======= Gọi số tiếp theo ======
+
+        public async Task<CallTicketResponse> CallNextAsync(int accountId)
+        {
+            var session = await _db.CounterSessions
+                .Where(s => s.AccountId == accountId && s.EndedAt == null)
+                .Select(s => new { s.CounterCode, s.Counter.OperatingStatus })
+                .FirstOrDefaultAsync()
+                ?? throw new BadRequestException("Bạn chưa truy cập quầy nào, vui lòng mở phiên làm việc trước");
+
+            var counterCode = session.CounterCode;
+
+            // Quầy ngưng nhận số thì không lấy thêm số từ hàng chờ chung
+            var canTakeNew = session.OperatingStatus == CounterOperatingStatus.Processing;
+
+            // Dịch vụ quầy này phục vụ
+            var serviceCodes = await _db.Counters
+                .Where(c => c.Code == counterCode)
+                .SelectMany(c => c.Services)
+                .Select(s => s.Code)
+                .ToListAsync();
+
+            var todayStart = VietnamTimeHelper.TodayStart();
+
+            var ticketId = await _db.Tickets
+                .Where(t => t.Status == TicketStatus.Waiting && t.IssuedAt >= todayStart)
+                .Where(t =>
+                    // Đã phân cho quầy này, chưa gọi
+                    t.TicketHandlings.Any(h => h.EndedAt == null
+                                            && h.Status == HandlingStatus.Assigned
+                                            && h.CounterCode == counterCode)
+                    // Hoặc chưa phân quầy và thuộc dịch vụ quầy phục vụ (chỉ khi quầy đang nhận số)
+                    || (canTakeNew
+                        && !t.TicketHandlings.Any(h => h.EndedAt == null)
+                        && serviceCodes.Contains(t.ServiceCode)))
+                .OrderByDescending(t => t.IsPriority)   // số ưu tiên trước
+                .ThenBy(t => t.IssuedAt)                // cùng loại thì ai cấp trước gọi trước
+                .ThenBy(t => t.Id)
+                .Select(t => (long?)t.Id)
+                .FirstOrDefaultAsync()
+                ?? throw new NotFoundException("Hiện không có số nào đang chờ");
+
+            return await CallAsync(accountId, ticketId);
+        }
+
+        // Hoàn thành số thứ tự
+        public async Task<TicketFinishResponse> CompleteAsync(int accountId)
+        {
+            var (_, handling) = await GetCurrentHandlingAsync(accountId);
+            var now = DateTimeOffset.UtcNow;
+
+            EnsureStarted(handling, now);
+            handling.Status = HandlingStatus.Completed;
+            handling.EndedAt = now;
+
+            handling.Ticket.Status = TicketStatus.Completed;
+            handling.Ticket.CompletedAt = now;
+
+            await _db.SaveChangesSafeAsync();
+
+            return _mapper.Map<TicketFinishResponse>(handling);
+        }
+
+        // Bỏ qua số 
+        public async Task<TicketFinishResponse> SkipAsync(int accountId)
+        {
+            var (_, handling) = await GetCurrentHandlingAsync(accountId);
+
+            // Chỉ bỏ qua khi đã gọi mà khách chưa đến
+            if (handling.Status != HandlingStatus.Called)
+                throw new BadRequestException("Số đang được phục vụ, không thể bỏ qua");
+
+            var now = DateTimeOffset.UtcNow;
+
+            handling.Status = HandlingStatus.Skipped;
+            handling.EndedAt = now;
+
+            handling.Ticket.Status = TicketStatus.Skipped;
+            handling.Ticket.ReasonCancelled = "Khách vắng mặt khi được gọi";
+            handling.Ticket.CompletedAt = now;
+
+            await _db.SaveChangesSafeAsync();
+
+            return _mapper.Map<TicketFinishResponse>(handling);
+        }
+
+        // Gọi lại số thứ tự
+        public async Task<CallTicketResponse> RecallAsync(int accountId, string code)
+        {
+            var (session, handling) = await GetCurrentHandlingAsync(accountId);
+
+            if (!string.Equals(handling.Ticket.Number, code.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new BadRequestException(
+                    $"Số {code} không phải số đang xử lý của quầy, số hiện tại là {handling.Ticket.Number}");
+
+            if (handling.Status != HandlingStatus.Called)
+                throw new BadRequestException("Số đang được phục vụ, không thể gọi lại");
+
+            handling.CallCount++;
+            handling.LastCalledAt = DateTimeOffset.UtcNow;
+            handling.CounterSessionId = session.Id;
+
+            // Tạo âm thanh trước khi lưu: lỗi âm thanh thì không lưu lượt gọi
+            var sound = GetCallSound(handling.Ticket.Number, handling.CounterCode);
+
+            await _db.SaveChangesSafeAsync();
+
+            var response = _mapper.Map<CallTicketResponse>(handling);
+            response.SoundUrl = $"data:audio/wav;base64,{sound}";
+            return response;
+        }
+
+
+        public async Task<SetTicketPriorityResponse> SetPriorityAsync(string unitCode, long ticketId)
+        {
+            // Chỉ tìm trong đơn vị của tài khoản
+            var ticket = await _db.Tickets
+                .FirstOrDefaultAsync(t => t.Id == ticketId && t.Service.UnitCode == unitCode)
+                ?? throw new NotFoundException("Không tìm thấy số thứ tự");
+
+            if (ticket.Status != TicketStatus.Waiting)
+                throw new BadRequestException("Chỉ đặt ưu tiên được cho số đang chờ");
+
+            // Đã là số ưu tiên thì không cần lưu lại
+            if (!ticket.IsPriority)
+            {
+                ticket.IsPriority = true;
+                await _db.SaveChangesSafeAsync();
+            }
+
+            return _mapper.Map<SetTicketPriorityResponse>(ticket);
+        }
+
+
+
 
 
         // ===== Hàm phụ =====
@@ -309,6 +455,10 @@ namespace QMS_System.Services
             var query = _db.Tickets
                 .AsNoTracking()
                 .Where(t => t.Service.UnitCode == unitCode);
+
+            if (filter.IsPriority.HasValue)
+                query = query.Where(t => t.IsPriority == filter.IsPriority.Value);
+
 
             if (!string.IsNullOrWhiteSpace(filter.Keyword))
             {
@@ -350,7 +500,7 @@ namespace QMS_System.Services
         private static string FormatTime(DateTimeOffset? value)
         {
             return value.HasValue
-                ? value.Value.ToOffset(WorkingTime.VnOffset).ToString("dd/MM/yyyy HH:mm:ss")
+                ? value.Value.ToOffset(VietnamTimeHelper.Offset).ToString("dd/MM/yyyy HH:mm:ss")
                 : "";
         }
 
@@ -376,5 +526,41 @@ namespace QMS_System.Services
                 return CallSoundHelper.BuildBase64(_audioFolder, ticketNumber, counterCode);
             })!;
         }
+
+        // Số chưa có thời điểm bắt đầu phục vụ thì lấy thời điểm gọi số làm thời điểm bắt đầu
+        private static void EnsureStarted(TicketHandling handling, DateTimeOffset now)
+        {
+            // Đã có thời điểm bắt đầu thì giữ nguyên
+            if (handling.StartedAt != null)
+                return;
+
+            if (handling.LastCalledAt != null)
+                handling.StartedAt = handling.LastCalledAt;   // lần gọi gần nhất
+            else if (handling.CalledAt != null)
+                handling.StartedAt = handling.CalledAt;       // lần gọi đầu tiên
+            else
+                handling.StartedAt = now;                     // chưa từng gọi (hiếm gặp)
+        }
+
+        // Số đang gọi hoặc đang phục vụ của quầy mà tài khoản đang ngồi
+        private async Task<(CounterSession Session, TicketHandling Handling)> GetCurrentHandlingAsync(int accountId)
+        {
+            var session = await _db.CounterSessions
+                .Include(s => s.Counter)
+                .FirstOrDefaultAsync(s => s.AccountId == accountId && s.EndedAt == null)
+                ?? throw new BadRequestException("Bạn chưa truy cập quầy nào, vui lòng mở phiên làm việc trước");
+
+            var handling = await _db.TicketHandlings
+                .Include(h => h.Ticket)
+                .Include(h => h.Counter)
+                .FirstOrDefaultAsync(h => h.CounterCode == session.CounterCode
+                                       && h.EndedAt == null
+                                       && (h.Status == HandlingStatus.Called || h.Status == HandlingStatus.Serving))
+                ?? throw new BadRequestException("Quầy hiện không có số nào đang gọi hoặc đang phục vụ");
+
+            return (session, handling);
+        }
+
+        
     }
 }

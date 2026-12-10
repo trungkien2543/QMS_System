@@ -13,5 +13,12 @@ namespace QMS_System.Services.Interfaces
         Task<TicketResponse> CreateManualAsync(CreateTicketRequest request, string unitCode);
 
         Task<CallTicketResponse> CallAsync(int accountId, long ticketId);
+
+        Task<CallTicketResponse> CallNextAsync(int accountId);
+
+        Task<TicketFinishResponse> CompleteAsync(int accountId);
+        Task<TicketFinishResponse> SkipAsync(int accountId);
+        Task<CallTicketResponse> RecallAsync(int accountId, string code);
+        Task<SetTicketPriorityResponse> SetPriorityAsync(string unitCode, long ticketId);
     }
 }

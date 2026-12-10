@@ -195,6 +195,8 @@ namespace QMS_System.Models
             {
                 b.HasKey(x => x.Id);
 
+                b.Property(x => x.IsPriority).HasDefaultValue(false);
+
                 // Số thứ tự duy nhất theo dịch vụ trong ngày: xử lý ở code hoặc thêm cột ngày cấp
 
                 b.HasIndex(x => new { x.ServiceCode, x.Status, x.IssuedAt });

@@ -263,7 +263,7 @@ namespace QMS_System.Services
 
         public async Task<string?> FindBestCounterAsync(string serviceCode, string unitCode, string? excludeCounterCode = null)
         {
-            var todayStart = WorkingTime.GetTodayStart(DateTimeOffset.UtcNow);
+            var todayStart = VietnamTimeHelper.TodayStartUtc();
 
             // Bước 1: lấy các quầy đủ điều kiện nhận số
             var counterCodes = await _context.Counters

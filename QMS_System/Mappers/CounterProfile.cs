@@ -41,7 +41,12 @@ namespace QMS_System.Mappers
 
             CreateMap<Counter, CounterDetailResponse>()
                 .ForMember(d => d.Accounts, o => o.MapFrom(s => s.Accounts.OrderBy(a => a.FullName)));
-                
+
+            CreateMap<Counter, CounterReceivingResponse>()
+                .ForMember(d => d.CounterCode, o => o.MapFrom(s => s.Code))
+                .ForMember(d => d.CounterName, o => o.MapFrom(s => s.Name))
+                .ForMember(d => d.IsReceiving, o => o.MapFrom(s => s.OperatingStatus == CounterOperatingStatus.Processing));
+
         }
     }
 }

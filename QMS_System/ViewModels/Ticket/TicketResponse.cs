@@ -17,5 +17,7 @@ namespace QMS_System.ViewModels.Ticket
         public string? CounterCode { get; set; }
         public string? CounterName { get; set; }
         public string? ReasonCancelled { get; set; }
+        public bool IsPriority { get; set; }
+
     }
 }
