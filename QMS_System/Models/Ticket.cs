@@ -8,7 +8,8 @@ namespace QMS_System.Models
         InProgress = 1,   // đang có quầy gọi/xử lý
         Completed = 2,    // hoàn tất
         Skipped = 3,      // bỏ qua
-        Cancelled = 4     // hủy
+        Cancelled = 4,    // hủy
+        Transferred = 5   // đang chuyển quầy, chờ quầy mới tiếp nhận
     }
 
     public class Ticket

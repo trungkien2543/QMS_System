@@ -22,8 +22,8 @@ namespace QMS_System.Models
         public DbSet<Notification> Notifications => Set<Notification>();
         public DbSet<TicketHandling> TicketHandlings => Set<TicketHandling>();
         public DbSet<TicketNumberingRule> TicketNumberingRules => Set<TicketNumberingRule>();
-
         public DbSet<TicketSequence> TicketSequences => Set<TicketSequence>();
+        public DbSet<TicketTransfer> TicketTransfers => Set<TicketTransfer>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -375,6 +375,51 @@ namespace QMS_System.Models
                  .WithMany(r => r.Sequences)
                  .HasForeignKey(x => x.RuleId)
                  .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<TicketTransfer>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.Property(x => x.Status).HasConversion<int>();
+
+                // Mỗi ticket tối đa 1 yêu cầu chuyển đang chờ
+                b.HasIndex(x => x.TicketId)
+                 .IsUnique()
+                 .HasFilter("\"Status\" = 0");
+
+                b.HasIndex(x => new { x.ToCounterCode, x.Status });
+                b.HasIndex(x => new { x.Status, x.ExpiresAt });
+
+                b.HasOne(x => x.Ticket)
+                 .WithMany()
+                 .HasForeignKey(x => x.TicketId)
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne(x => x.FromHandling)
+                 .WithMany()
+                 .HasForeignKey(x => x.FromHandlingId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.FromCounter)
+                 .WithMany()
+                 .HasForeignKey(x => x.FromCounterCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.ToCounter)
+                 .WithMany()
+                 .HasForeignKey(x => x.ToCounterCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.RequestedByAccount)
+                 .WithMany()
+                 .HasForeignKey(x => x.RequestedByAccountId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.RespondedByAccount)
+                 .WithMany()
+                 .HasForeignKey(x => x.RespondedByAccountId)
+                 .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

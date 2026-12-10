@@ -219,6 +219,8 @@ namespace QMS_System.Services
                 .FirstOrDefaultAsync(t => t.Id == ticketId)
                 ?? throw new NotFoundException("Không tìm thấy số thứ tự");
 
+            ticket.EnsureNotPendingTransfer();
+
             // Kiểm tra trạng thái của số thứ tự
             if (ticket.Status is not (TicketStatus.Waiting or TicketStatus.InProgress))
                 throw new BadRequestException("Số này đã kết thúc, không thể gọi");
@@ -355,6 +357,8 @@ namespace QMS_System.Services
             var (_, handling) = await GetCurrentHandlingAsync(accountId);
             var now = DateTimeOffset.UtcNow;
 
+            handling.Ticket.EnsureNotPendingTransfer();
+
             EnsureStarted(handling, now);
             handling.Status = HandlingStatus.Completed;
             handling.EndedAt = now;
@@ -375,6 +379,9 @@ namespace QMS_System.Services
             // Chỉ bỏ qua khi đã gọi mà khách chưa đến
             if (handling.Status != HandlingStatus.Called)
                 throw new BadRequestException("Số đang được phục vụ, không thể bỏ qua");
+
+            handling.Ticket.EnsureNotPendingTransfer();
+
 
             var now = DateTimeOffset.UtcNow;
 
@@ -426,6 +433,9 @@ namespace QMS_System.Services
 
             if (ticket.Status != TicketStatus.Waiting)
                 throw new BadRequestException("Chỉ đặt ưu tiên được cho số đang chờ");
+
+            ticket.EnsureNotPendingTransfer();
+
 
             // Đã là số ưu tiên thì không cần lưu lại
             if (!ticket.IsPriority)

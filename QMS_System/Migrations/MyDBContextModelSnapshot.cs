@@ -775,6 +775,73 @@ namespace QMS_System.Migrations
                     b.ToTable("TicketSequences");
                 });
 
+            modelBuilder.Entity("QMS_System.Models.TicketTransfer", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FromCounterCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<long>("FromHandlingId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RequestedByAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("RespondedByAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TicketId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ToCounterCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromCounterCode");
+
+                    b.HasIndex("FromHandlingId");
+
+                    b.HasIndex("RequestedByAccountId");
+
+                    b.HasIndex("RespondedByAccountId");
+
+                    b.HasIndex("TicketId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 0");
+
+                    b.HasIndex("Status", "ExpiresAt");
+
+                    b.HasIndex("ToCounterCode", "Status");
+
+                    b.ToTable("TicketTransfers");
+                });
+
             modelBuilder.Entity("QMS_System.Models.Unit", b =>
                 {
                     b.Property<string>("Code")
@@ -1100,6 +1167,56 @@ namespace QMS_System.Migrations
                         .IsRequired();
 
                     b.Navigation("Rule");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.TicketTransfer", b =>
+                {
+                    b.HasOne("QMS_System.Models.Counter", "FromCounter")
+                        .WithMany()
+                        .HasForeignKey("FromCounterCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QMS_System.Models.TicketHandling", "FromHandling")
+                        .WithMany()
+                        .HasForeignKey("FromHandlingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QMS_System.Models.Account", "RequestedByAccount")
+                        .WithMany()
+                        .HasForeignKey("RequestedByAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QMS_System.Models.Account", "RespondedByAccount")
+                        .WithMany()
+                        .HasForeignKey("RespondedByAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QMS_System.Models.Ticket", "Ticket")
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("QMS_System.Models.Counter", "ToCounter")
+                        .WithMany()
+                        .HasForeignKey("ToCounterCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FromCounter");
+
+                    b.Navigation("FromHandling");
+
+                    b.Navigation("RequestedByAccount");
+
+                    b.Navigation("RespondedByAccount");
+
+                    b.Navigation("Ticket");
+
+                    b.Navigation("ToCounter");
                 });
 
             modelBuilder.Entity("QMS_System.Models.Account", b =>

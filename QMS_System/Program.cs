@@ -51,6 +51,8 @@ builder.Services.AddScoped<ITicketNumberingRuleSvc, TicketNumberingRuleSvc>();
 builder.Services.AddScoped<ITicketSvc, TicketSvc>();
 builder.Services.AddScoped<ICounterSessionSvc, CounterSessionSvc>();
 builder.Services.AddHostedService<CounterReceivingResetWorker>();
+builder.Services.AddScoped<ITicketTransferSvc, TicketTransferSvc>();
+builder.Services.AddHostedService<TicketTransferWorker>();
 
 builder.Services.AddAuthorization(options =>
 {
