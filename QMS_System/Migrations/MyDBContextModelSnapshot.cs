@@ -764,10 +764,30 @@ namespace QMS_System.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("CounterCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("now()");
+
+                    b.Property<string>("CustomerName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("CustomerPhone")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("OtherComment")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("ServiceDate")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("TemplateCode")
                         .IsRequired()
@@ -779,12 +799,30 @@ namespace QMS_System.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
-                    b.Property<long>("TicketHandlingId")
+                    b.Property<long?>("TicketHandlingId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("TicketNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("UnitCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CounterCode");
+
+                    b.HasIndex("CreatedAt");
+
                     b.HasIndex("TicketHandlingId")
+                        .IsUnique()
+                        .HasFilter("\"TicketHandlingId\" IS NOT NULL");
+
+                    b.HasIndex("UnitCode", "TicketNumber", "ServiceDate")
                         .IsUnique();
 
                     b.ToTable("TicketFeedbacks");
@@ -1316,13 +1354,28 @@ namespace QMS_System.Migrations
 
             modelBuilder.Entity("QMS_System.Models.TicketFeedback", b =>
                 {
+                    b.HasOne("QMS_System.Models.Counter", "Counter")
+                        .WithMany()
+                        .HasForeignKey("CounterCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("QMS_System.Models.TicketHandling", "TicketHandling")
                         .WithOne("Feedback")
                         .HasForeignKey("QMS_System.Models.TicketFeedback", "TicketHandlingId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("QMS_System.Models.Unit", "Unit")
+                        .WithMany()
+                        .HasForeignKey("UnitCode")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Counter");
+
                     b.Navigation("TicketHandling");
+
+                    b.Navigation("Unit");
                 });
 
             modelBuilder.Entity("QMS_System.Models.TicketHandling", b =>

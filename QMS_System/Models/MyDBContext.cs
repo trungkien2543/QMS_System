@@ -300,15 +300,33 @@ namespace QMS_System.Models
             {
                 b.HasKey(x => x.Id);
 
-                // Mỗi lần xử lý tối đa 1 đánh giá
-                b.HasIndex(x => x.TicketHandlingId).IsUnique();
+                // Mỗi STT trong một ngày của một đơn vị chỉ có 1 đánh giá, đánh giá lại thì ghi đè
+                b.HasIndex(x => new { x.UnitCode, x.TicketNumber, x.ServiceDate }).IsUnique();
+
+                // Danh sách sắp xếp mới nhất trước
+                b.HasIndex(x => x.CreatedAt);
+
+                // Mỗi lượt phục vụ tối đa 1 đánh giá (chỉ xét khi có liên kết)
+                b.HasIndex(x => x.TicketHandlingId)
+                 .IsUnique()
+                 .HasFilter("\"TicketHandlingId\" IS NOT NULL");
 
                 b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+
+                b.HasOne(x => x.Unit)
+                 .WithMany()
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(x => x.Counter)
+                 .WithMany()
+                 .HasForeignKey(x => x.CounterCode)
+                 .OnDelete(DeleteBehavior.Restrict);
 
                 b.HasOne(x => x.TicketHandling)
                  .WithOne(h => h.Feedback)
                  .HasForeignKey<TicketFeedback>(x => x.TicketHandlingId)
-                 .OnDelete(DeleteBehavior.Cascade);
+                 .OnDelete(DeleteBehavior.SetNull);
             });
 
             // MỚI: câu trả lời của khách (bản chụp câu hỏi, không khóa ngoại sang FeedbackQuestion)
