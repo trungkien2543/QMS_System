@@ -18,6 +18,8 @@ namespace QMS_System.ViewModels.Ticket
         public string? CounterName { get; set; }
         public string? ReasonCancelled { get; set; }
         public bool IsPriority { get; set; }
+        public int EstimatedWaitSeconds { get; set; }
+        public DateTimeOffset EstimatedServeAt { get; set; }
 
     }
 }

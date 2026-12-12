@@ -53,6 +53,8 @@ builder.Services.AddScoped<ICounterSessionSvc, CounterSessionSvc>();
 builder.Services.AddHostedService<CounterReceivingResetWorker>();
 builder.Services.AddScoped<ITicketTransferSvc, TicketTransferSvc>();
 builder.Services.AddHostedService<TicketTransferWorker>();
+builder.Services.AddScoped<IFeedbackTemplateSvc, FeedbackTemplateSvc>();
+builder.Services.AddScoped<IFeedbackSettingSvc, FeedbackSettingSvc>();
 
 builder.Services.AddAuthorization(options =>
 {

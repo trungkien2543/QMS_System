@@ -376,6 +376,167 @@ namespace QMS_System.Migrations
                         });
                 });
 
+            modelBuilder.Entity("QMS_System.Models.FeedbackAnswer", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<byte?>("MaxStars")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("QuestionContent")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("QuestionType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SelectedOption")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<byte?>("StarValue")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("TextValue")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<long>("TicketFeedbackId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TicketFeedbackId", "Order");
+
+                    b.ToTable("FeedbackAnswers");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.FeedbackQuestion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("MaxLength")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MaxStars")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TemplateCode")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateCode", "Order");
+
+                    b.ToTable("FeedbackQuestions", t =>
+                        {
+                            t.HasCheckConstraint("CK_FeedbackQuestion_MaxStars", "\"MaxStars\" IS NULL OR \"MaxStars\" BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("QMS_System.Models.FeedbackQuestionOption", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("QuestionId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionId");
+
+                    b.ToTable("FeedbackQuestionOptions");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.FeedbackSetting", b =>
+                {
+                    b.Property<string>("UnitCode")
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("TemplateCode")
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UnitCode");
+
+                    b.HasIndex("TemplateCode");
+
+                    b.ToTable("FeedbackSettings");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.FeedbackTemplate", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("UnitCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Code");
+
+                    b.HasIndex("UnitCode");
+
+                    b.ToTable("FeedbackTemplates");
+                });
+
             modelBuilder.Entity("QMS_System.Models.News", b =>
                 {
                     b.Property<int>("Id")
@@ -603,26 +764,20 @@ namespace QMS_System.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.Property<string>("Comment")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("now()");
 
-                    b.Property<byte>("FacilitiesRating")
-                        .HasColumnType("smallint");
+                    b.Property<string>("TemplateCode")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
-                    b.Property<byte>("OverallSatisfactionRating")
-                        .HasColumnType("smallint");
-
-                    b.Property<byte>("ProcessingTimeRating")
-                        .HasColumnType("smallint");
-
-                    b.Property<byte>("StaffAttitudeRating")
-                        .HasColumnType("smallint");
+                    b.Property<string>("TemplateName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<long>("TicketHandlingId")
                         .HasColumnType("bigint");
@@ -1031,6 +1186,68 @@ namespace QMS_System.Migrations
                     b.Navigation("Unit");
                 });
 
+            modelBuilder.Entity("QMS_System.Models.FeedbackAnswer", b =>
+                {
+                    b.HasOne("QMS_System.Models.TicketFeedback", "TicketFeedback")
+                        .WithMany("Answers")
+                        .HasForeignKey("TicketFeedbackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TicketFeedback");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.FeedbackQuestion", b =>
+                {
+                    b.HasOne("QMS_System.Models.FeedbackTemplate", "Template")
+                        .WithMany("Questions")
+                        .HasForeignKey("TemplateCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Template");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.FeedbackQuestionOption", b =>
+                {
+                    b.HasOne("QMS_System.Models.FeedbackQuestion", "Question")
+                        .WithMany("Options")
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.FeedbackSetting", b =>
+                {
+                    b.HasOne("QMS_System.Models.FeedbackTemplate", "Template")
+                        .WithMany()
+                        .HasForeignKey("TemplateCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QMS_System.Models.Unit", "Unit")
+                        .WithMany()
+                        .HasForeignKey("UnitCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Template");
+
+                    b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.FeedbackTemplate", b =>
+                {
+                    b.HasOne("QMS_System.Models.Unit", "Unit")
+                        .WithMany()
+                        .HasForeignKey("UnitCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Unit");
+                });
+
             modelBuilder.Entity("QMS_System.Models.News", b =>
                 {
                     b.HasOne("QMS_System.Models.Account", "PostedByAccount")
@@ -1252,6 +1469,16 @@ namespace QMS_System.Migrations
                     b.Navigation("Notifications");
                 });
 
+            modelBuilder.Entity("QMS_System.Models.FeedbackQuestion", b =>
+                {
+                    b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.FeedbackTemplate", b =>
+                {
+                    b.Navigation("Questions");
+                });
+
             modelBuilder.Entity("QMS_System.Models.Role", b =>
                 {
                     b.Navigation("Accounts");
@@ -1269,6 +1496,11 @@ namespace QMS_System.Migrations
             modelBuilder.Entity("QMS_System.Models.Ticket", b =>
                 {
                     b.Navigation("TicketHandlings");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.TicketFeedback", b =>
+                {
+                    b.Navigation("Answers");
                 });
 
             modelBuilder.Entity("QMS_System.Models.TicketHandling", b =>

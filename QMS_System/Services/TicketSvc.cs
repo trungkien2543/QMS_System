@@ -159,20 +159,32 @@ namespace QMS_System.Services
                 throw new BadRequestException("Hiện đã ngoài giờ làm việc (08:00 - 17:00), không thể cấp số");
             }
 
-            // 3-4. Trong giờ: phải có ít nhất 1 quầy đang làm việc phục vụ dịch vụ này.
-            // Chọn quầy trước khi cấp số để không bị hụt số khi không có quầy phù hợp.
+            // 3-4. Chọn quầy (giữ nguyên)
             var counterCode = await _counterSvc.FindBestCounterAsync(service.Code, unitCode)
                 ?? throw new BadRequestException("Hiện không có quầy nào đang làm việc để phục vụ dịch vụ này");
 
-            // 5. Hợp lệ: cấp số
+            // Đếm số STT đang chờ xử lý của dịch vụ trong ngày, TRƯỚC khi thêm phiếu mới
+            var todayStartUtc = TimeHelper.TodayStartUtc();
+            var waitingCount = await _db.Tickets
+                .AsNoTracking()
+                .CountAsync(t => t.ServiceCode == service.Code
+                              && t.Status == TicketStatus.Waiting
+                              && t.IssuedAt >= todayStartUtc);
+
+            // TG dự kiến = TG xử lý TB / lần × số STT đang chờ
+            var estimatedWaitSeconds = service.AverageProcessingSeconds * waitingCount;
+
+            // 5. Cấp số
             var number = await _numberingSvc.GenerateNumberAsync(service.Code);
+
+            var issuedAt = DateTimeOffset.UtcNow;
 
             var ticket = new Ticket
             {
                 Number = number,
                 Status = TicketStatus.Waiting,
                 ServiceCode = service.Code,
-                IssuedAt = DateTimeOffset.UtcNow,
+                IssuedAt = issuedAt,
                 BookingId = null
             };
 
@@ -191,11 +203,16 @@ namespace QMS_System.Services
             _db.Tickets.Add(ticket);
             await _db.SaveChangesSafeAsync();   // phiếu và handling lưu cùng một lần
 
-            return await _db.Tickets
-                .AsNoTracking()
-                .Where(t => t.Id == ticket.Id)
-                .ProjectTo<TicketResponse>(_mapper.ConfigurationProvider)
-                .FirstAsync();
+            var response = await _db.Tickets
+                                .AsNoTracking()
+                                .Where(t => t.Id == ticket.Id)
+                                .ProjectTo<TicketResponse>(_mapper.ConfigurationProvider)
+                                .FirstAsync();
+
+            response.EstimatedWaitSeconds = service.AverageProcessingSeconds * waitingCount;
+            response.EstimatedServeAt = ticket.IssuedAt.AddSeconds(response.EstimatedWaitSeconds);
+
+            return response;
         }
 
         // ====== Gọi số ===============

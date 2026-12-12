@@ -25,11 +25,18 @@ namespace QMS_System.Models
         public DbSet<TicketSequence> TicketSequences => Set<TicketSequence>();
         public DbSet<TicketTransfer> TicketTransfers => Set<TicketTransfer>();
 
+        // MỚI
+        public DbSet<FeedbackTemplate> FeedbackTemplates => Set<FeedbackTemplate>();
+        public DbSet<FeedbackQuestion> FeedbackQuestions => Set<FeedbackQuestion>();
+        public DbSet<FeedbackQuestionOption> FeedbackQuestionOptions => Set<FeedbackQuestionOption>();
+        public DbSet<FeedbackSetting> FeedbackSettings => Set<FeedbackSetting>();
+        public DbSet<FeedbackAnswer> FeedbackAnswers => Set<FeedbackAnswer>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Unit>(b =>
             {
-                b.HasKey(x => x.Code);                      
+                b.HasKey(x => x.Code);
 
                 b.HasIndex(x => x.Email).IsUnique();
 
@@ -163,7 +170,7 @@ namespace QMS_System.Models
                 b.Property(x => x.CounterAssignmentMode).HasConversion<int>();
                 b.Property(x => x.Status).HasConversion<int>();
             });
-           
+
             modelBuilder.Entity<CounterSession>(b =>
             {
                 b.HasKey(x => x.Id);
@@ -304,6 +311,21 @@ namespace QMS_System.Models
                  .OnDelete(DeleteBehavior.Cascade);
             });
 
+            // MỚI: câu trả lời của khách (bản chụp câu hỏi, không khóa ngoại sang FeedbackQuestion)
+            modelBuilder.Entity<FeedbackAnswer>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasIndex(x => new { x.TicketFeedbackId, x.Order });
+
+                b.Property(x => x.QuestionType).HasConversion<int>();
+
+                b.HasOne(x => x.TicketFeedback)
+                 .WithMany(f => f.Answers)
+                 .HasForeignKey(x => x.TicketFeedbackId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<Notification>(b =>
             {
                 b.HasKey(x => x.Id);
@@ -419,6 +441,66 @@ namespace QMS_System.Models
                 b.HasOne(x => x.RespondedByAccount)
                  .WithMany()
                  .HasForeignKey(x => x.RespondedByAccountId)
+                 .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // MỚI: mẫu đánh giá
+            modelBuilder.Entity<FeedbackTemplate>(b =>
+            {
+                b.HasKey(x => x.Code);
+
+                b.HasIndex(x => x.UnitCode);
+
+                b.HasOne(x => x.Unit)
+                 .WithMany()
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            });
+
+            modelBuilder.Entity<FeedbackQuestion>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasIndex(x => new { x.TemplateCode, x.Order });
+
+                b.Property(x => x.Type).HasConversion<int>();
+
+                b.HasOne(x => x.Template)
+                 .WithMany(t => t.Questions)
+                 .HasForeignKey(x => x.TemplateCode)
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                b.ToTable(t => t.HasCheckConstraint(
+                    "CK_FeedbackQuestion_MaxStars",
+                    "\"MaxStars\" IS NULL OR \"MaxStars\" BETWEEN 1 AND 5"));
+            });
+
+            modelBuilder.Entity<FeedbackQuestionOption>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.HasOne(x => x.Question)
+                 .WithMany(q => q.Options)
+                 .HasForeignKey(x => x.QuestionId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // MỚI: mẫu đang chọn ở Thiết lập hiển thị (mỗi đơn vị 1 dòng)
+            modelBuilder.Entity<FeedbackSetting>(b =>
+            {
+                b.HasKey(x => x.UnitCode);
+
+                b.HasOne(x => x.Unit)
+                 .WithMany()
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                // Không cho xóa mẫu đang được chọn
+                b.HasOne(x => x.Template)
+                 .WithMany()
+                 .HasForeignKey(x => x.TemplateCode)
                  .OnDelete(DeleteBehavior.Restrict);
             });
         }

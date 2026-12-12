@@ -1,0 +1,1618 @@
+{
+  "info": {
+    "name": "QMS - Mẫu đánh giá",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Thêm mẫu đánh giá",
+      "item": [
+        {
+          "name": "Thêm mẫu hợp lệ (Mau01, đủ 3 loại câu)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau01\",\n  \"name\": \"Mẫu đánh giá chung\",\n  \"questions\": [\n    {\n      \"type\": 0,\n      \"content\": \"Anh/chị hài lòng về điều gì nhất?\",\n      \"isRequired\": false,\n      \"options\": [\n        \"Thái độ nhân viên\",\n        \"Thời gian xử lý\"\n      ]\n    },\n    {\n      \"type\": 1,\n      \"content\": \"Góp ý thêm của anh/chị\",\n      \"isRequired\": false,\n      \"maxLength\": 500\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Thêm mẫu hợp lệ (Mau02)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau02\",\n  \"name\": \"Mẫu đánh giá cuối tuần\",\n  \"questions\": [\n    {\n      \"type\": 0,\n      \"content\": \"Anh/chị hài lòng về điều gì nhất?\",\n      \"isRequired\": false,\n      \"options\": [\n        \"Thái độ nhân viên\",\n        \"Thời gian xử lý\"\n      ]\n    },\n    {\n      \"type\": 1,\n      \"content\": \"Góp ý thêm của anh/chị\",\n      \"isRequired\": false,\n      \"maxLength\": 500\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trùng mã -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau01\",\n  \"name\": \"Trùng mã\",\n  \"questions\": [\n    {\n      \"type\": 0,\n      \"content\": \"Anh/chị hài lòng về điều gì nhất?\",\n      \"isRequired\": false,\n      \"options\": [\n        \"Thái độ nhân viên\",\n        \"Thời gian xử lý\"\n      ]\n    },\n    {\n      \"type\": 1,\n      \"content\": \"Góp ý thêm của anh/chị\",\n      \"isRequired\": false,\n      \"maxLength\": 500\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mã có ký tự đặc biệt -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau-01\",\n  \"name\": \"Sai mã\",\n  \"questions\": [\n    {\n      \"type\": 0,\n      \"content\": \"Anh/chị hài lòng về điều gì nhất?\",\n      \"isRequired\": false,\n      \"options\": [\n        \"Thái độ nhân viên\",\n        \"Thời gian xử lý\"\n      ]\n    },\n    {\n      \"type\": 1,\n      \"content\": \"Góp ý thêm của anh/chị\",\n      \"isRequired\": false,\n      \"maxLength\": 500\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Thiếu tên -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau03\",\n  \"questions\": [\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Không có câu hỏi -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau03\",\n  \"name\": \"Rỗng\",\n  \"questions\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Quá 5 câu -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau03\",\n  \"name\": \"6 câu\",\n  \"questions\": [\n    {\n      \"type\": 2,\n      \"content\": \"Câu 1\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 2\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 3\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 4\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 5\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 6\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trắc nghiệm chỉ 1 lựa chọn -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau03\",\n  \"name\": \"1 option\",\n  \"questions\": [\n    {\n      \"type\": 0,\n      \"content\": \"Anh/chị hài lòng về điều gì nhất?\",\n      \"isRequired\": false,\n      \"options\": [\n        \"Một mình\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trắc nghiệm lựa chọn trùng nhau -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau03\",\n  \"name\": \"Trùng option\",\n  \"questions\": [\n    {\n      \"type\": 0,\n      \"content\": \"Anh/chị hài lòng về điều gì nhất?\",\n      \"isRequired\": false,\n      \"options\": [\n        \"Tốt\",\n        \"tốt\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Câu nhập thiếu giới hạn ký tự -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau03\",\n  \"name\": \"Thiếu giới hạn\",\n  \"questions\": [\n    {\n      \"type\": 1,\n      \"content\": \"Góp ý thêm của anh/chị\",\n      \"isRequired\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Đánh giá sao 6 sao -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau03\",\n  \"name\": \"6 sao\",\n  \"questions\": [\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 6\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Nội dung câu hỏi rỗng -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau03\",\n  \"name\": \"Câu rỗng\",\n  \"questions\": [\n    {\n      \"type\": 2,\n      \"content\": \"\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"Mau03\",\n  \"name\": \"Không token\",\n  \"questions\": [\n    {\n      \"type\": 0,\n      \"content\": \"Anh/chị hài lòng về điều gì nhất?\",\n      \"isRequired\": false,\n      \"options\": [\n        \"Thái độ nhân viên\",\n        \"Thời gian xử lý\"\n      ]\n    },\n    {\n      \"type\": 1,\n      \"content\": \"Góp ý thêm của anh/chị\",\n      \"isRequired\": false,\n      \"maxLength\": 500\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Danh sách mẫu đánh giá",
+      "item": [
+        {
+          "name": "Danh sách mặc định",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Phân trang page=1 pageSize=1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate?page=1&pageSize=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tìm theo keyword (mã/tên/nội dung câu)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate?keyword=mau01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "mau01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Keyword không có kết quả",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate?keyword=khongtontai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "khongtontai"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "pageSize = 0 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate?page=1&pageSize=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "pageSize = 101 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate?page=1&pageSize=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "101"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chi tiết mẫu đánh giá",
+      "item": [
+        {
+          "name": "Xem chi tiết (:code = Mau01)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mã không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "KhongTonTai"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau01"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sửa mẫu đánh giá",
+      "item": [
+        {
+          "name": "Sửa hợp lệ (đổi tên, đổi thứ tự câu)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mẫu đánh giá chung (đã sửa)\",\n  \"questions\": [\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 1,\n      \"content\": \"Góp ý thêm\",\n      \"isRequired\": false,\n      \"maxLength\": 300\n    },\n    {\n      \"type\": 0,\n      \"content\": \"Anh/chị hài lòng về điều gì nhất?\",\n      \"isRequired\": false,\n      \"options\": [\n        \"Thái độ nhân viên\",\n        \"Thời gian xử lý\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sửa mã không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "KhongTonTai"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"X\",\n  \"questions\": [\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Thiếu tên -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questions\": [\n    {\n      \"type\": 2,\n      \"content\": \"Mức độ hài lòng chung\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Không có câu hỏi -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"X\",\n  \"questions\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Quá 5 câu -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau01"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"X\",\n  \"questions\": [\n    {\n      \"type\": 2,\n      \"content\": \"Câu 1\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 2\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 3\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 4\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 5\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    },\n    {\n      \"type\": 2,\n      \"content\": \"Câu 6\",\n      \"isRequired\": true,\n      \"maxStars\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cài đặt đánh giá - Xem",
+      "item": [
+        {
+          "name": "Xem mẫu đang chọn (chưa chọn thì trả rỗng)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackSetting",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackSetting"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackSetting",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackSetting"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cài đặt đánh giá - Chọn mẫu",
+      "item": [
+        {
+          "name": "Chọn mẫu Mau01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackSetting",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackSetting"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateCode\": \"Mau01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Đổi sang mẫu Mau02",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackSetting",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackSetting"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateCode\": \"Mau02\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Chọn lại Mau01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackSetting",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackSetting"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateCode\": \"Mau01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mã mẫu không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackSetting",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackSetting"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateCode\": \"KhongTonTai\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Thiếu templateCode -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackSetting",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackSetting"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xóa mẫu đánh giá",
+      "item": [
+        {
+          "name": "Xóa mẫu đang được chọn (Mau01) -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Xóa mẫu không được chọn (Mau02)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau02"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Xóa lại Mau02 -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau02"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/FeedbackTemplate/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "FeedbackTemplate",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "Mau01"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
