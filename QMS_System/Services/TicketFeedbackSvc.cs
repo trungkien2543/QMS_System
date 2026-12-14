@@ -297,10 +297,16 @@ namespace QMS_System.Services
             }
 
             if (filter.From.HasValue)
-                query = query.Where(x => x.CreatedAt >= filter.From.Value);
+            {
+                var from = filter.From.Value.ToUtc();
+                query = query.Where(x => x.CreatedAt >= from);
+            }
 
             if (filter.To.HasValue)
-                query = query.Where(x => x.CreatedAt <= filter.To.Value);
+            {
+                var to = filter.To.Value.ToUtc();
+                query = query.Where(x => x.CreatedAt <= to);
+            }
 
             return query;
         }

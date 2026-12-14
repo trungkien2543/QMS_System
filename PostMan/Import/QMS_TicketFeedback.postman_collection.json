@@ -1,0 +1,2565 @@
+{
+  "info": {
+    "name": "QMS - Đánh giá (TicketFeedback)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Tra cứu STT",
+      "item": [
+        {
+          "name": "Tra cứu STT hợp lệ (đổi STT cho đúng dữ liệu của bạn)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/lookup?ticketNumber=HCM00001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "lookup"
+              ],
+              "query": [
+                {
+                  "key": "ticketNumber",
+                  "value": "HCM00001"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tra cứu STT kèm ngày sử dụng (hôm nay)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/lookup?ticketNumber=HCM00001&serviceDate=2026-12-12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "lookup"
+              ],
+              "query": [
+                {
+                  "key": "ticketNumber",
+                  "value": "HCM00001"
+                },
+                {
+                  "key": "serviceDate",
+                  "value": "2026-12-12"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "STT không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/lookup?ticketNumber=KHONGTONTAI99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "lookup"
+              ],
+              "query": [
+                {
+                  "key": "ticketNumber",
+                  "value": "KHONGTONTAI99999"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thiếu STT -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/lookup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "lookup"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ngày sử dụng ở tương lai -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/lookup?ticketNumber=HCM00001&serviceDate=2099-01-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "lookup"
+              ],
+              "query": [
+                {
+                  "key": "ticketNumber",
+                  "value": "HCM00001"
+                },
+                {
+                  "key": "serviceDate",
+                  "value": "2099-01-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/lookup?ticketNumber=HCM00001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "lookup"
+              ],
+              "query": [
+                {
+                  "key": "ticketNumber",
+                  "value": "HCM00001"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Thêm đánh giá",
+      "item": [
+        {
+          "name": "Gửi đánh giá hợp lệ (quầy lấy theo STT)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Gửi kèm số điện thoại, họ tên, ý kiến khác",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"customerPhone\": \"0912345678\",\n  \"customerName\": \"Nguyen Van A\",\n  \"otherComment\": \"Nhân viên hỗ trợ rất nhiệt tình\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Đánh giá lại cùng STT (ghi đè)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"otherComment\": \"Đánh giá lại lần 2\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "STT không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"KHONGTONTAI99999\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Quầy không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"counterCode\": \"KhongCoQuay\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Thiếu STT -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ngày sử dụng ở tương lai -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"serviceDate\": \"2099-01-01T00:00:00+07:00\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Không trả lời câu nào -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    answers = [];",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "QuestionId không thuộc mẫu -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    answers = [{ questionId: 999999999, starValue: 5 }];",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lựa chọn trắc nghiệm không hợp lệ -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    answers = answers.map(a => a.selectedOptionId ? { ...a, selectedOptionId: 999999999 } : a);",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Số sao vượt giới hạn -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    answers = answers.map(a => a.starValue ? { ...a, starValue: 99 } : a);",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Nội dung nhập vượt giới hạn ký tự -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    answers = answers.map(a => a.textValue ? { ...a, textValue: 'a'.repeat(5000) } : a);",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Số điện thoại chứa chữ -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"customerPhone\": \"09abc\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Số điện thoại quá 10 số -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"customerPhone\": \"091234567890\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Họ tên có ký tự đặc biệt -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"customerName\": \"Nguyen@Van\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ý kiến khác quá 256 ký tự -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"otherComment\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketNumber\": \"HCM00001\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Danh sách đánh giá",
+      "item": [
+        {
+          "name": "Danh sách mặc định (mới nhất trước)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Phân trang page=1 pageSize=5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback?page=1&pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tìm theo keyword (STT / quầy)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback?keyword=HCM00001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "HCM00001"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lọc theo quầy dịch vụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback?counterCode=HCM-Q01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ],
+              "query": [
+                {
+                  "key": "counterCode",
+                  "value": "HCM-Q01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lọc theo khoảng thời gian đánh giá",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback?from=2026-12-01T00:00:00%2B07:00&to=2026-12-31T23:59:59%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01T00:00:00%2B07:00"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31T23:59:59%2B07:00"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Keyword không có kết quả",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback?keyword=khongtontai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "khongtontai"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "pageSize = 0 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback?page=1&pageSize=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chi tiết đánh giá",
+      "item": [
+        {
+          "name": "Xem chi tiết đánh giá mới nhất",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy Id đánh giá mới nhất trong danh sách vào biến tạm feedbackId",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "pm.sendRequest({ url: base + '/api/TicketFeedback?page=1&pageSize=1', method: 'GET', header: headers }, (e, r) => {",
+                  "  const items = r.json().data.items;",
+                  "  pm.variables.set('feedbackId', items.length ? items[0].id : 999999999);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{feedbackId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Id không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "999999999"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sửa đánh giá",
+      "item": [
+        {
+          "name": "Sửa đánh giá hợp lệ",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "{",
+                  "",
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});",
+                  "",
+                  "}",
+                  "{",
+                  "",
+                  "// Lấy Id đánh giá mới nhất trong danh sách vào biến tạm feedbackId",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "pm.sendRequest({ url: base + '/api/TicketFeedback?page=1&pageSize=1', method: 'GET', header: headers }, (e, r) => {",
+                  "  const items = r.json().data.items;",
+                  "  pm.variables.set('feedbackId', items.length ? items[0].id : 999999999);",
+                  "});",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{feedbackId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerPhone\": \"0987654321\",\n  \"customerName\": \"Tran Thi B\",\n  \"otherComment\": \"Đã sửa\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Id không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "999999999"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Không trả lời câu nào -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "{",
+                  "",
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    answers = [];",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});",
+                  "",
+                  "}",
+                  "{",
+                  "",
+                  "// Lấy Id đánh giá mới nhất trong danh sách vào biến tạm feedbackId",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "pm.sendRequest({ url: base + '/api/TicketFeedback?page=1&pageSize=1', method: 'GET', header: headers }, (e, r) => {",
+                  "  const items = r.json().data.items;",
+                  "  pm.variables.set('feedbackId', items.length ? items[0].id : 999999999);",
+                  "});",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{feedbackId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "QuestionId không thuộc mẫu -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "{",
+                  "",
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    answers = [{ questionId: 999999999, starValue: 5 }];",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});",
+                  "",
+                  "}",
+                  "{",
+                  "",
+                  "// Lấy Id đánh giá mới nhất trong danh sách vào biến tạm feedbackId",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "pm.sendRequest({ url: base + '/api/TicketFeedback?page=1&pageSize=1', method: 'GET', header: headers }, (e, r) => {",
+                  "  const items = r.json().data.items;",
+                  "  pm.variables.set('feedbackId', items.length ? items[0].id : 999999999);",
+                  "});",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{feedbackId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Số điện thoại chứa chữ -> 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "{",
+                  "",
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});",
+                  "",
+                  "}",
+                  "{",
+                  "",
+                  "// Lấy Id đánh giá mới nhất trong danh sách vào biến tạm feedbackId",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "pm.sendRequest({ url: base + '/api/TicketFeedback?page=1&pageSize=1', method: 'GET', header: headers }, (e, r) => {",
+                  "  const items = r.json().data.items;",
+                  "  pm.variables.set('feedbackId', items.length ? items[0].id : 999999999);",
+                  "});",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{feedbackId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerPhone\": \"09abc\",\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy mẫu đang chọn rồi dựng sẵn danh sách câu trả lời hợp lệ vào biến tạm answersJson",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "const isType = (q, n, s) => q.type === n || q.type === s;",
+                  "pm.sendRequest({ url: base + '/api/FeedbackSetting', method: 'GET', header: headers }, (e1, r1) => {",
+                  "  const code = r1.json().data.templateCode;",
+                  "  pm.sendRequest({ url: base + '/api/FeedbackTemplate/' + code, method: 'GET', header: headers }, (e2, r2) => {",
+                  "    const qs = r2.json().data.questions;",
+                  "    let answers = qs.map(q =>",
+                  "      isType(q, 0, 'MultipleChoice') ? { questionId: q.id, selectedOptionId: q.options[0].id } :",
+                  "      isType(q, 1, 'TextInput')      ? { questionId: q.id, textValue: 'Rất tốt' } :",
+                  "                                       { questionId: q.id, starValue: q.maxStars });",
+                  "    ",
+                  "    pm.variables.set('answersJson', JSON.stringify(answers));",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {{answersJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xuất xlsx đánh giá",
+      "item": [
+        {
+          "name": "Xuất toàn bộ đánh giá",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Là file xlsx', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "export"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Xuất theo bộ lọc quầy dịch vụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/export?counterCode=HCM-Q01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "counterCode",
+                  "value": "HCM-Q01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Xuất theo bộ lọc thời gian và keyword",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/export?keyword=HCM00001&from=2026-12-01T00:00:00%2B07:00&to=2026-12-31T23:59:59%2B07:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "HCM00001"
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-01T00:00:00%2B07:00"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31T23:59:59%2B07:00"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                "export"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xóa đánh giá",
+      "item": [
+        {
+          "name": "Xóa đánh giá mới nhất",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lấy Id đánh giá mới nhất trong danh sách vào biến tạm feedbackId",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { Authorization: 'Bearer ' + pm.variables.get('accessToken') };",
+                  "pm.sendRequest({ url: base + '/api/TicketFeedback?page=1&pageSize=1', method: 'GET', header: headers }, (e, r) => {",
+                  "  const items = r.json().data.items;",
+                  "  pm.variables.set('feedbackId', items.length ? items[0].id : 999999999);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{feedbackId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Id không tồn tại -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "999999999"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Không có token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TicketFeedback/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TicketFeedback",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
