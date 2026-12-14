@@ -69,6 +69,48 @@ namespace QMS_System.Services
             return _mapper.Map<CounterListResponse>(counter);
         }
 
+        public async Task<List<CounterProcessingResponse>> GetCounterProcessingTime(string unitCode, CounterProcessingRequest request)
+        {
+            if (request.From > request.To)
+                throw new BadRequestException("Ngày bắt đầu không được lớn hơn ngày kết thúc");
+
+
+            var query = _context.TicketHandlings
+                .AsNoTracking()
+                .Where(h => h.Ticket.Service.UnitCode == unitCode
+                         && h.Status == HandlingStatus.Completed
+                         && h.StartedAt != null
+                         && h.EndedAt != null);
+
+            if (request.From.HasValue)
+            {
+                var from = TimeHelper.ToUtc(request.From.Value.Date);
+                query = query.Where(h => h.StartedAt >= from);
+            }
+
+            if (request.To.HasValue)
+            {
+                var to = TimeHelper.ToUtc(request.To.Value.Date.AddDays(1));
+                query = query.Where(h => h.StartedAt < to);
+            }
+
+            var handlings = await query
+                .Select(h => new { h.CounterCode, h.StartedAt, h.EndedAt })
+                .ToListAsync();
+
+            return handlings
+                .GroupBy(h => h.CounterCode)
+                .Select(g => new CounterProcessingResponse
+                {
+                    CounterCode = g.Key,
+                    TotalCompleted = g.Count(),
+                    AverageProcessingMinutes = Math.Round(
+                        g.Average(h => (h.EndedAt!.Value - h.StartedAt!.Value).TotalMinutes), 2)
+                })
+                .OrderBy(x => x.CounterCode)
+                .ToList();
+        }
+
         public async Task<CounterDetailResponse> GetCounterDetailAsync(string code, string unitCode)
         {
             var detail = await _context.Counters

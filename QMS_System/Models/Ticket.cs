@@ -2,6 +2,12 @@
 
 namespace QMS_System.Models
 {
+    public enum TicketDistributionType
+    {
+        Hour = 0,        // theo khung giờ trong ngày (0-23)
+        DayOfWeek = 1    // theo ngày trong tuần (Thứ 2 → Chủ nhật)
+    }
+
     public enum TicketStatus
     {
         Waiting = 0,      // đang chờ

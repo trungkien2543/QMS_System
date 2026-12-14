@@ -1,5 +1,7 @@
 ﻿using QMS_System.ViewModels.Ticket;
 using QMS_System.ViewModels;
+using QMS_System.ViewModels.Counter;
+using QMS_System.Models;
 
 namespace QMS_System.Services.Interfaces
 {
@@ -7,6 +9,8 @@ namespace QMS_System.Services.Interfaces
     {
         Task<PagedResponse<TicketResponse>> GetListAsync(
             PagingRequest paging, TicketFilter filter, string unitCode);
+
+        Task<List<TicketDistributionResponse>> GetTicketDistribution(string unitCode, TicketDistributionType groupBy);
 
         Task<byte[]> ExportAsync(TicketFilter filter, string unitCode);
 

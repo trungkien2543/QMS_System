@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using QMS_System.Constants;
 using QMS_System.Helpers.Extensions;
+using QMS_System.Models;
 using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels;
 using QMS_System.ViewModels.Counter;
@@ -30,6 +31,13 @@ namespace QMS_System.Controllers
             var result = await _counterSvc.GetCountersAsync(request, unitCode);
 
             return Ok(ApiResponse<PagedResponse<CounterListResponse>>.Ok(result));
+        }
+
+        [HttpGet("processing-time")]
+        public async Task<ActionResult<List<CounterProcessingResponse>>> GetCounterProcessingTime([FromQuery] CounterProcessingRequest request)
+        {
+            var accountId = User.GetUnitCode();
+            return Ok(await _counterSvc.GetCounterProcessingTime(accountId, request));
         }
 
         // GET: api/counter/{code}

@@ -16,5 +16,8 @@ namespace QMS_System.Services.Interfaces
         Task<PagedResponse<CounterTicketResponse>> GetCounterTicketsAsync(string code, PagingRequest request, string unitCode);
 
         Task<string?> FindBestCounterAsync(string serviceCode, string unitCode, string? excludeCounterCode = null);
+
+        Task<List<CounterProcessingResponse>> GetCounterProcessingTime(string unitCode, CounterProcessingRequest request);
+
     }
 }

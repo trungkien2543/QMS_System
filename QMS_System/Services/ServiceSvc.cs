@@ -8,6 +8,8 @@ using QMS_System.ViewModels;
 using AutoMapper.QueryableExtensions;
 using QMS_System.Helpers;
 using QMS_System.Helpers.Extensions;
+using DocumentFormat.OpenXml.Vml.Spreadsheet;
+using System.Linq;
 
 namespace QMS_System.Services
 {
@@ -22,17 +24,8 @@ namespace QMS_System.Services
             _mapper = mapper;
         }
 
-        public async Task<PagedResponse<ServiceListResponse>> GetListAsync(int accountId, ServiceListRequest request)
+        public async Task<PagedResponse<ServiceListResponse>> GetListAsync(string unitCode, ServiceListRequest request)
         {
-            // Chỉ lấy dịch vụ thuộc đơn vị của tài khoản đang đăng nhập
-            var unitCode = await _context.Accounts
-                .AsNoTracking()
-                .Where(a => a.Id == accountId)
-                .Select(a => a.UnitCode)
-                .FirstOrDefaultAsync();
-
-            if (unitCode == null)
-                throw new UnauthorizedException("Tài khoản không tồn tại");
 
             var query = _context.Services
                 .AsNoTracking()
@@ -186,9 +179,8 @@ namespace QMS_System.Services
             };
         }
 
-        public async Task<ServiceListResponse> CreateAsync(int accountId, ServiceCreateRequest request)
+        public async Task<ServiceListResponse> CreateAsync(string unitCode, ServiceCreateRequest request)
         {
-            var unitCode = await GetUnitCodeAsync(accountId);
 
             var code = request.Code.Trim();
             if (await _context.Services.AnyAsync(s => s.Code == code))
@@ -208,9 +200,8 @@ namespace QMS_System.Services
             return _mapper.Map<ServiceListResponse>(service);
         }
 
-        public async Task<ServiceListResponse> UpdateAsync(int accountId, string code, ServiceUpdateRequest request)
+        public async Task<ServiceListResponse> UpdateAsync(string unitCode, string code, ServiceUpdateRequest request)
         {
-            var unitCode = await GetUnitCodeAsync(accountId);
 
             var service = await _context.Services
                 .Include(s => s.Counters)
@@ -235,17 +226,75 @@ namespace QMS_System.Services
             return _mapper.Map<ServiceListResponse>(service);
         }
 
-        private async Task<string> GetUnitCodeAsync(int accountId)
+        public async Task<List<ServiceDashboardResponse>> GetServiceDashboard(string unitCode, ServiceDashboardRequest request)
         {
-            var unitCode = await _context.Accounts
+            // 1. Validate thời gian
+            if (request.IssuedFrom > request.IssuedTo)
+                throw new BadRequestException(
+                    "Thời gian cấp: ngày bắt đầu không được lớn hơn ngày kết thúc");
+
+        
+            // 2. Lọc ticket theo đơn vị và ngày phân phát
+            var ticketQuery = _context.Tickets
                 .AsNoTracking()
-                .Where(a => a.Id == accountId)
-                .Select(a => a.UnitCode)
-                .FirstOrDefaultAsync();
+                .Where(t => t.Service.UnitCode == unitCode);
 
-            return unitCode ?? throw new UnauthorizedException("Tài khoản không tồn tại");
+            if (request.IssuedFrom.HasValue)
+            {
+                var from = TimeHelper.ToUtc(request.IssuedFrom.Value.Date);
+                ticketQuery = ticketQuery.Where(t => t.IssuedAt >= from);
+            }
+
+            if (request.IssuedTo.HasValue)
+            {
+                var to = TimeHelper.ToUtc(request.IssuedTo.Value.Date.AddDays(1));
+                ticketQuery = ticketQuery.Where(t => t.IssuedAt < to);
+            }
+
+            // 3. Lấy ticket kèm thời điểm gọi đầu tiên (null nếu chưa được gọi)
+            var tickets = await ticketQuery
+                .Select(t => new
+                {
+                    t.ServiceCode,
+                    t.IssuedAt,
+                    FirstCalledAt = _context.TicketHandlings
+                        .Where(h => h.TicketId == t.Id && h.CalledAt != null)
+                        .Min(h => h.CalledAt)
+                })
+                .ToListAsync();
+
+            // 4. Thống kê theo dịch vụ
+            var stats = tickets
+                .GroupBy(t => t.ServiceCode)
+                .ToDictionary(
+                    g => g.Key,
+                    g => new
+                    {
+                        Total = g.Count(),
+                        AvgWaiting = g.Where(t => t.FirstCalledAt.HasValue)
+                                      .Select(t => (t.FirstCalledAt!.Value - t.IssuedAt).TotalMinutes)
+                                      .DefaultIfEmpty(0)
+                                      .Average()
+                    });
+
+            // 5. Ghép với danh sách dịch vụ
+            var services = await _context.Services
+                .AsNoTracking()
+                .Where(s => s.UnitCode == unitCode)
+                .OrderBy(s => s.Code)
+                .ToListAsync();
+
+            return services.Select(s =>
+            {
+                stats.TryGetValue(s.Code, out var st);
+                return new ServiceDashboardResponse
+                {
+                    Code = s.Code,
+                    Name = s.Name,
+                    TotalTickets = st?.Total ?? 0,
+                    AverageWaitingMinutes = st?.AvgWaiting ?? 0
+                };
+            }).ToList();
         }
-
     }
 }
-

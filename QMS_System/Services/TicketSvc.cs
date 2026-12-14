@@ -11,6 +11,9 @@ using QMS_System.Helpers;
 using Microsoft.Extensions.Caching.Memory;
 using DotNetEnv;
 using QMS_System.Helpers.Extensions;
+using DocumentFormat.OpenXml.InkML;
+using QMS_System.ViewModels.Counter;
+using DocumentFormat.OpenXml.Drawing;
 
 namespace QMS_System.Services
 {
@@ -38,7 +41,7 @@ namespace QMS_System.Services
             _numberingSvc = numberingSvc;
             _counterSvc = counterSvc;
             _cache = cache;
-            _audioFolder = Path.Combine(env.ContentRootPath, "QMS_Voice");
+            _audioFolder = System.IO.Path.Combine(env.ContentRootPath, "QMS_Voice");
         }
 
         // ===== Danh sách =====
@@ -73,6 +76,53 @@ namespace QMS_System.Services
                 TotalItems = totalItems
             };
         }
+
+
+        public async Task<List<TicketDistributionResponse>> GetTicketDistribution(
+            string unitCode, TicketDistributionType groupBy)
+        {
+            // Chỉ lấy IssuedAt, đổi sang giờ Việt Nam rồi nhóm trong bộ nhớ
+            var issuedTimes = (await _db.Tickets
+                    .AsNoTracking()
+                    .Where(t => t.Service.UnitCode == unitCode)
+                    .Select(t => t.IssuedAt)
+                    .ToListAsync())
+                .Select(x => x.ToOffset(TimeHelper.Offset))
+                .ToList();
+
+            var total = issuedTimes.Count;
+            var isHour = groupBy == TicketDistributionType.Hour;
+
+            var countMap = (isHour
+                    ? issuedTimes.GroupBy(x => x.Hour)
+                    : issuedTimes.GroupBy(x => x.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)x.DayOfWeek))
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            var keys = isHour ? Enumerable.Range(0, 24) : Enumerable.Range(1, 7);
+
+            var result = new List<TicketDistributionResponse>();
+
+            foreach (var k in keys)
+            {
+                var count = countMap.GetValueOrDefault(k, 0);
+
+                string label;
+                if (isHour) label = $"{k:00}:00 - {k:00}:59";
+                else if (k == 7) label = "Chủ nhật";
+                else label = $"Thứ {k + 1}";
+
+                result.Add(new TicketDistributionResponse
+                {
+                    Key = k,
+                    Label = label,
+                    TotalTickets = count,
+                    Percentage = total == 0 ? 0 : Math.Round(count * 100.0 / total, 2)
+                });
+            }
+
+            return result;
+        }
+
 
         // ===== Xuất xlsx theo bộ lọc đang áp dụng =====
 

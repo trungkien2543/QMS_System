@@ -7,9 +7,11 @@ using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.Ticket;
 using QMS_System.ViewModels;
 using QMS_System.Helpers.Extensions;
+using QMS_System.Models;
 
 namespace QMS_System.Controllers
 {
+
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
@@ -33,6 +35,13 @@ namespace QMS_System.Controllers
             var result = await _ticketSvc.GetListAsync(paging, filter, User.GetUnitCode());
             return Ok(ApiResponse<PagedResponse<TicketResponse>>.Ok(result));
         }
+
+        [HttpGet("distribution")]
+        public async Task<ActionResult<List<TicketDistributionResponse>>> GetTicketDistribution([FromQuery] TicketDistributionType groupBy = TicketDistributionType.Hour)
+        {
+            return Ok(await _ticketSvc.GetTicketDistribution(User.GetUnitCode(), groupBy));
+        }
+
 
         [HttpGet("export")]
         public async Task<IActionResult> Export([FromQuery] TicketFilter filter)

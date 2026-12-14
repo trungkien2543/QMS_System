@@ -28,8 +28,17 @@ namespace QMS_System.Controllers
         public async Task<ActionResult<ApiResponse<PagedResponse<ServiceListResponse>>>> GetList(
             [FromQuery] ServiceListRequest request)
         {
-            var result = await _serviceSvc.GetListAsync(User.GetAccountId(), request);
+            var result = await _serviceSvc.GetListAsync(User.GetUnitCode(), request);
             return Ok(ApiResponse<PagedResponse<ServiceListResponse>>.Ok(result));
+        }
+
+        [HttpGet("Dashboard")]
+        [Authorize(Policy = Permissions.ServicePermission.View)]
+        public async Task<ActionResult<ApiResponse<List<ServiceDashboardResponse>>>> GetCountTicketOfService(
+           [FromQuery] ServiceDashboardRequest request)
+        {
+            var result = await _serviceSvc.GetServiceDashboard(User.GetUnitCode(), request);
+            return Ok(ApiResponse<List<ServiceDashboardResponse>>.Ok(result));
         }
 
         [HttpGet("{code}")]
@@ -46,7 +55,7 @@ namespace QMS_System.Controllers
         public async Task<ActionResult<ApiResponse<ServiceListResponse>>> Create(
     [FromForm] ServiceCreateRequest request)
         {
-            var result = await _serviceSvc.CreateAsync(User.GetAccountId(), request);
+            var result = await _serviceSvc.CreateAsync(User.GetUnitCode(), request);
             return StatusCode(
                 StatusCodes.Status201Created,
                 ApiResponse<ServiceListResponse>.Ok(
@@ -60,7 +69,7 @@ namespace QMS_System.Controllers
         public async Task<ActionResult<ApiResponse<ServiceListResponse>>> Update(
             string code, [FromForm] ServiceUpdateRequest request)
         {
-            var result = await _serviceSvc.UpdateAsync(User.GetAccountId(), code, request);
+            var result = await _serviceSvc.UpdateAsync(User.GetUnitCode(), code, request);
             return Ok(ApiResponse<ServiceListResponse>.Ok(result, "Cập nhật dịch vụ thành công"));
         }
     }
