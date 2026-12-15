@@ -5,6 +5,8 @@ using QMS_System.ViewModels.CounterSession;
 using QMS_System.ViewModels;
 using QMS_System.ViewModels.Counter;
 using QMS_System.Helpers.Extensions;
+using Microsoft.AspNetCore.Authorization;
+using QMS_System.Constants;
 
 namespace QMS_System.Controllers
 {
@@ -20,6 +22,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet("my-counters")]
+        [Authorize(Policy = Permissions.CounterSessionPermission.View)]
         public async Task<IActionResult> GetMyCounters()
         {
             var data = await _counterSessionSvc.GetMyCountersAsync(User.GetAccountId());
@@ -27,6 +30,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost("{code}/open")]
+        [Authorize(Policy = Permissions.CounterSessionPermission.Open)]
         public async Task<IActionResult> Open(string code)
         {
             var data = await _counterSessionSvc.OpenAsync(User.GetAccountId(), code);
@@ -34,6 +38,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPut("receiving/{isReceiving:bool}")]
+        [Authorize(Policy = Permissions.CounterSessionPermission.SetReceiving)]
         public async Task<IActionResult> SetReceiving(bool isReceiving)
         {
             var data = await _counterSessionSvc.SetReceivingAsync(User.GetAccountId(), isReceiving);

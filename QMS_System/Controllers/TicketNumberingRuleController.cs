@@ -5,6 +5,7 @@ using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.TicketNumberRule;
 using QMS_System.ViewModels;
 using QMS_System.Helpers.Extensions;
+using QMS_System.Constants;
 
 namespace QMS_System.Controllers
 {
@@ -18,6 +19,7 @@ namespace QMS_System.Controllers
         public TicketNumberingRuleController(ITicketNumberingRuleSvc svc) => _svc = svc;
 
         [HttpGet]
+        [Authorize(Policy = Permissions.TicketNumberingRulePermission.View)]
         public async Task<IActionResult> GetList(
             [FromQuery] PagingRequest paging, [FromQuery] TicketNumberingRuleFilter filter)
         {
@@ -26,6 +28,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet("{id:int}")]
+        [Authorize(Policy = Permissions.TicketNumberingRulePermission.View)]
         public async Task<IActionResult> GetById(int id)
         {
             var data = await _svc.GetByIdAsync(id, User.GetUnitCode());
@@ -33,6 +36,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost]
+        [Authorize(Policy = Permissions.TicketNumberingRulePermission.Create)]
         public async Task<IActionResult> Create([FromBody] CreateTicketNumberingRuleRequest request)
         {
             var data = await _svc.CreateAsync(request, User.GetUnitCode());
@@ -42,6 +46,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPut("{id:int}")]
+        [Authorize(Policy = Permissions.TicketNumberingRulePermission.Update)]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTicketNumberingRuleRequest request)
         {
             var data = await _svc.UpdateAsync(id, request, User.GetUnitCode());
@@ -49,6 +54,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpDelete("{id:int}")]
+        [Authorize(Policy = Permissions.TicketNumberingRulePermission.Delete)]
         public async Task<IActionResult> Delete(int id)
         {
             await _svc.DeleteAsync(id, User.GetUnitCode());
@@ -56,6 +62,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet("preview/{code}")]
+        [Authorize(Policy = Permissions.TicketNumberingRulePermission.View)]
         public async Task<IActionResult> Preview(string code)
         {
             var data = await _svc.PreviewAsync(code);

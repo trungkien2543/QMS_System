@@ -5,6 +5,7 @@ using QMS_System.Helpers.Extensions;
 using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.FeedbackTemplate;
 using QMS_System.ViewModels;
+using QMS_System.Constants;
 
 namespace QMS_System.Controllers
 {
@@ -21,6 +22,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet]
+        [Authorize(Policy = Permissions.FeedbackTemplatePermission.View)]
         public async Task<IActionResult> GetList(
             [FromQuery] PagingRequest paging, [FromQuery] FeedbackTemplateFilter filter)
         {
@@ -29,6 +31,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet("{code}")]
+        [Authorize(Policy = Permissions.FeedbackTemplatePermission.View)]
         public async Task<IActionResult> GetByCode(string code)
         {
             var result = await _svc.GetByCodeAsync(User.GetUnitCode(), code);
@@ -36,6 +39,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost]
+        [Authorize(Policy = Permissions.FeedbackTemplatePermission.Create)]
         public async Task<IActionResult> Create([FromBody] FeedbackTemplateCreateRequest request)
         {
             var result = await _svc.CreateAsync(User.GetUnitCode(), request);
@@ -44,6 +48,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPut("{code}")]
+        [Authorize(Policy = Permissions.FeedbackTemplatePermission.Update)]
         public async Task<IActionResult> Update(string code, [FromBody] FeedbackTemplateUpdateRequest request)
         {
             var result = await _svc.UpdateAsync(User.GetUnitCode(), code, request);
@@ -51,6 +56,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpDelete("{code}")]
+        [Authorize(Policy = Permissions.FeedbackTemplatePermission.Delete)]
         public async Task<IActionResult> Delete(string code)
         {
             await _svc.DeleteAsync(User.GetUnitCode(), code);

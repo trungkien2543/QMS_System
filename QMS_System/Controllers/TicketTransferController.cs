@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QMS_System.Constants;
 using QMS_System.Helpers.Extensions;
 using QMS_System.Services;
 using QMS_System.Services.Interfaces;
@@ -21,6 +22,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost]
+        [Authorize(Policy = Permissions.TicketTransferPermission.Transfer)]
         public async Task<IActionResult> Transfer([FromBody] TransferTicketRequest request)
         {
             var data = await _ticketTransferSvc.TransferAsync(User.GetAccountId(), request);
@@ -28,6 +30,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet("incoming")]
+        [Authorize(Policy = Permissions.TicketTransferPermission.View)]
         public async Task<IActionResult> GetIncoming()
         {
             var data = await _ticketTransferSvc.GetIncomingAsync(User.GetAccountId());
@@ -35,6 +38,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost("accept")]
+        [Authorize(Policy = Permissions.TicketTransferPermission.Respond)]
         public async Task<IActionResult> Accept([FromBody] AcceptTransferRequest request)
         {
             var data = await _ticketTransferSvc.AcceptAsync(User.GetAccountId(), request);
@@ -42,6 +46,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost("reject")]
+        [Authorize(Policy = Permissions.TicketTransferPermission.Respond)]
         public async Task<IActionResult> Reject([FromBody] RejectTransferRequest request)
         {
             var data = await _ticketTransferSvc.RejectAsync(User.GetAccountId(), request);

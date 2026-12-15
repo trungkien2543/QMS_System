@@ -8,6 +8,7 @@ using QMS_System.ViewModels.Ticket;
 using QMS_System.ViewModels;
 using QMS_System.Helpers.Extensions;
 using QMS_System.Models;
+using QMS_System.Constants;
 
 namespace QMS_System.Controllers
 {
@@ -28,6 +29,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet]
+        [Authorize(Policy = Permissions.TicketPermission.View)]
         public async Task<ActionResult<ApiResponse<PagedResponse<TicketResponse>>>> GetList(
             [FromQuery] PagingRequest paging,
             [FromQuery] TicketFilter filter)
@@ -37,6 +39,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpGet("distribution")]
+        [Authorize(Policy = Permissions.TicketPermission.View)]
         public async Task<ActionResult<List<TicketDistributionResponse>>> GetTicketDistribution([FromQuery] TicketDistributionType groupBy = TicketDistributionType.Hour)
         {
             return Ok(await _ticketSvc.GetTicketDistribution(User.GetUnitCode(), groupBy));
@@ -44,6 +47,7 @@ namespace QMS_System.Controllers
 
 
         [HttpGet("export")]
+        [Authorize(Policy = Permissions.TicketPermission.Export)]
         public async Task<IActionResult> Export([FromQuery] TicketFilter filter)
         {
             var bytes = await _ticketSvc.ExportAsync(filter, User.GetUnitCode());
@@ -55,6 +59,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost]
+        [Authorize(Policy = Permissions.TicketPermission.Create)]
         public async Task<IActionResult> CreateManual([FromBody] CreateTicketRequest request)
         {
             var result = await _ticketSvc.CreateManualAsync(request, User.GetUnitCode());
@@ -65,6 +70,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost("{id:long}/call")]
+        [Authorize(Policy = Permissions.TicketPermission.Handle)]
         public async Task<IActionResult> Call(long id)
         {
             var data = await _ticketSvc.CallAsync(User.GetAccountId(), id);
@@ -72,6 +78,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost("call-next")]
+        [Authorize(Policy = Permissions.TicketPermission.Handle)]
         public async Task<IActionResult> CallNext()
         {
             var data = await _ticketSvc.CallNextAsync(User.GetAccountId());
@@ -79,6 +86,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost("complete")]
+        [Authorize(Policy = Permissions.TicketPermission.Handle)]
         public async Task<IActionResult> Complete()
         {
             var data = await _ticketSvc.CompleteAsync(User.GetAccountId());
@@ -86,6 +94,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost("skip")]
+        [Authorize(Policy = Permissions.TicketPermission.Handle)]
         public async Task<IActionResult> Skip()
         {
             var data = await _ticketSvc.SkipAsync(User.GetAccountId());
@@ -93,6 +102,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost("{code}/recall")]
+        [Authorize(Policy = Permissions.TicketPermission.Handle)]
         public async Task<IActionResult> Recall(string code)
         {
             var data = await _ticketSvc.RecallAsync(User.GetAccountId(), code);
@@ -100,6 +110,7 @@ namespace QMS_System.Controllers
         }
 
         [HttpPost("{id:long}/priority")]
+        [Authorize(Policy = Permissions.TicketPermission.SetPriority)]
         public async Task<IActionResult> SetPriority(long id)
         {
             var data = await _ticketSvc.SetPriorityAsync(User.GetUnitCode(), id);
