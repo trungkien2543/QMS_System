@@ -38,6 +38,6 @@ namespace QMS_System.Models
 
         // Navigation tập hợp
         public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
-        public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
+        public ICollection<NotificationRecipient> NotificationRecipients { get; set; } = new List<NotificationRecipient>();
     }
 }

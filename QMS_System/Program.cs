@@ -56,6 +56,9 @@ builder.Services.AddHostedService<TicketTransferWorker>();
 builder.Services.AddScoped<IFeedbackTemplateSvc, FeedbackTemplateSvc>();
 builder.Services.AddScoped<IFeedbackSettingSvc, FeedbackSettingSvc>();
 builder.Services.AddScoped<ITicketFeedbackSvc, TicketFeedbackSvc>();
+builder.Services.AddScoped<INewsSvc, NewsSvc>();
+builder.Services.AddScoped<SendMailHepler>();
+builder.Services.AddHostedService<NotificationDispatcher>();
 
 builder.Services.AddAuthorization(options =>
 {

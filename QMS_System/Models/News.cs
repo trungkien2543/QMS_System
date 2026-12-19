@@ -24,7 +24,11 @@ namespace QMS_System.Models
         public DateTimeOffset CreatedAt { get; set; }
 
         public DateTimeOffset? PublishedAt { get; set; }
-        public List<byte[]> Attachments { get; set; } = new();   // ảnh/tệp nhẹ, lưu bytea[]
+
+        // Hết hiệu lực sau thời điểm này; null = không hết hạn
+        public DateTimeOffset? ExpiredAt { get; set; }
+
+        public DateTimeOffset? UpdatedAt { get; set; }
 
         [Required]
         [StringLength(50)]
@@ -35,5 +39,9 @@ namespace QMS_System.Models
         public int PostedByAccountId { get; set; }
         public Account PostedByAccount { get; set; } = default!;
 
+        public int? UpdatedByAccountId { get; set; }
+        public Account? UpdatedByAccount { get; set; }
+
+        public ICollection<NewsAttachment> Attachments { get; set; } = new List<NewsAttachment>();
     }
 }

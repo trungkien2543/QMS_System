@@ -79,7 +79,7 @@ INSERT INTO _cfg(k, v) VALUES
   -- Enum khác (GIẢ ĐỊNH - sửa theo code của bạn)
   ('device_active', 1), ('device_inactive', 0),
   ('customer_active', 1), ('customer_locked', 0),
-  ('news_draft', 0), ('news_published', 1), ('news_hidden', 2),
+  ('news_draft', 0), ('news_published', 1),
   ('booking_booked', 0), ('booking_checked_in', 1), ('booking_cancelled', 2), ('booking_expired', 3),
   -- Enum Ticket (đã đối chiếu model)
   ('ticket_waiting', 0), ('ticket_serving', 1), ('ticket_completed', 2), ('ticket_skipped', 3), ('ticket_cancelled', 4),

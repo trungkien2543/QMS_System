@@ -545,10 +545,6 @@ namespace QMS_System.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<List<byte[]>>("Attachments")
-                        .IsRequired()
-                        .HasColumnType("bytea[]");
-
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("text");
@@ -557,6 +553,9 @@ namespace QMS_System.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("ExpiredAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("PostedByAccountId")
                         .HasColumnType("integer");
@@ -577,13 +576,61 @@ namespace QMS_System.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedByAccountId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PostedByAccountId");
 
+                    b.HasIndex("UpdatedByAccountId");
+
                     b.HasIndex("UnitCode", "Status", "PublishedAt");
 
                     b.ToTable("News");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.NewsAttachment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("NewsId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NewsId");
+
+                    b.ToTable("NewsAttachments");
                 });
 
             modelBuilder.Entity("QMS_System.Models.Notification", b =>
@@ -610,11 +657,106 @@ namespace QMS_System.Migrations
                     b.Property<int?>("CreatedByAccountId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Program")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTimeOffset>("SendAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SendMode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("UnitCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByAccountId");
+
+                    b.HasIndex("UnitCode", "CreatedAt");
+
+                    b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.NotificationAttachment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<long>("NotificationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NotificationId");
+
+                    b.ToTable("NotificationAttachments");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.NotificationRecipient", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
                     b.Property<int>("CustomerId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("NotificationId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTimeOffset?>("ReadAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset?>("SentAt")
                         .HasColumnType("timestamp with time zone");
@@ -622,18 +764,16 @@ namespace QMS_System.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("CreatedByAccountId");
+                    b.HasIndex("CustomerId", "ReadAt");
 
-                    b.HasIndex("CustomerId", "ReadAt", "CreatedAt");
+                    b.HasIndex("NotificationId", "CustomerId")
+                        .IsUnique();
 
-                    b.ToTable("Notifications");
+                    b.HasIndex("Status", "NotificationId");
+
+                    b.ToTable("NotificationRecipients");
                 });
 
             modelBuilder.Entity("QMS_System.Models.Role", b =>
@@ -1300,9 +1440,27 @@ namespace QMS_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("QMS_System.Models.Account", "UpdatedByAccount")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("PostedByAccount");
 
                     b.Navigation("Unit");
+
+                    b.Navigation("UpdatedByAccount");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.NewsAttachment", b =>
+                {
+                    b.HasOne("QMS_System.Models.News", "News")
+                        .WithMany("Attachments")
+                        .HasForeignKey("NewsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("News");
                 });
 
             modelBuilder.Entity("QMS_System.Models.Notification", b =>
@@ -1312,15 +1470,45 @@ namespace QMS_System.Migrations
                         .HasForeignKey("CreatedByAccountId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("QMS_System.Models.Customer", "Customer")
-                        .WithMany("Notifications")
-                        .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.HasOne("QMS_System.Models.Unit", "Unit")
+                        .WithMany()
+                        .HasForeignKey("UnitCode")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("CreatedByAccount");
 
+                    b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.NotificationAttachment", b =>
+                {
+                    b.HasOne("QMS_System.Models.Notification", "Notification")
+                        .WithMany("Attachments")
+                        .HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Notification");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.NotificationRecipient", b =>
+                {
+                    b.HasOne("QMS_System.Models.Customer", "Customer")
+                        .WithMany("NotificationRecipients")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("QMS_System.Models.Notification", "Notification")
+                        .WithMany("Recipients")
+                        .HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Customer");
+
+                    b.Navigation("Notification");
                 });
 
             modelBuilder.Entity("QMS_System.Models.Service", b =>
@@ -1519,7 +1707,7 @@ namespace QMS_System.Migrations
                 {
                     b.Navigation("Bookings");
 
-                    b.Navigation("Notifications");
+                    b.Navigation("NotificationRecipients");
                 });
 
             modelBuilder.Entity("QMS_System.Models.FeedbackQuestion", b =>
@@ -1530,6 +1718,18 @@ namespace QMS_System.Migrations
             modelBuilder.Entity("QMS_System.Models.FeedbackTemplate", b =>
                 {
                     b.Navigation("Questions");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.News", b =>
+                {
+                    b.Navigation("Attachments");
+                });
+
+            modelBuilder.Entity("QMS_System.Models.Notification", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("Recipients");
                 });
 
             modelBuilder.Entity("QMS_System.Models.Role", b =>

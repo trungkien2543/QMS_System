@@ -24,14 +24,14 @@ namespace QMS_System.Models
         public DbSet<TicketNumberingRule> TicketNumberingRules => Set<TicketNumberingRule>();
         public DbSet<TicketSequence> TicketSequences => Set<TicketSequence>();
         public DbSet<TicketTransfer> TicketTransfers => Set<TicketTransfer>();
-
-        // MỚI
         public DbSet<FeedbackTemplate> FeedbackTemplates => Set<FeedbackTemplate>();
         public DbSet<FeedbackQuestion> FeedbackQuestions => Set<FeedbackQuestion>();
         public DbSet<FeedbackQuestionOption> FeedbackQuestionOptions => Set<FeedbackQuestionOption>();
         public DbSet<FeedbackSetting> FeedbackSettings => Set<FeedbackSetting>();
         public DbSet<FeedbackAnswer> FeedbackAnswers => Set<FeedbackAnswer>();
-
+        public DbSet<NewsAttachment> NewsAttachments => Set<NewsAttachment>();
+        public DbSet<NotificationRecipient> NotificationRecipients => Set<NotificationRecipient>();
+        public DbSet<NotificationAttachment> NotificationAttachments => Set<NotificationAttachment>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Unit>(b =>
@@ -80,8 +80,6 @@ namespace QMS_System.Models
             {
                 b.HasKey(x => x.Id);
 
-                b.Property(x => x.Attachments).HasColumnType("bytea[]");
-
                 b.HasOne(x => x.Unit)
                  .WithMany(u => u.News)
                  .HasForeignKey(x => x.UnitCode)
@@ -92,10 +90,30 @@ namespace QMS_System.Models
                  .HasForeignKey(x => x.PostedByAccountId)
                  .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne(x => x.UpdatedByAccount)
+                 .WithMany()
+                 .HasForeignKey(x => x.UpdatedByAccountId)
+                 .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasIndex(x => new { x.UnitCode, x.Status, x.PublishedAt });
 
                 b.Property(x => x.Status).HasConversion<int>();
                 b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            });
+
+            modelBuilder.Entity<NewsAttachment>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.Property(x => x.Data).HasColumnType("bytea");
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+
+                b.HasIndex(x => x.NewsId);
+
+                b.HasOne(x => x.News)
+                 .WithMany(n => n.Attachments)
+                 .HasForeignKey(x => x.NewsId)
+                 .OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<Role>(b =>
@@ -348,21 +366,59 @@ namespace QMS_System.Models
             {
                 b.HasKey(x => x.Id);
 
-                b.HasIndex(x => new { x.CustomerId, x.ReadAt, x.CreatedAt });
+                b.HasIndex(x => new { x.UnitCode, x.CreatedAt });
 
                 b.Property(x => x.Channel).HasConversion<int>();
-                b.Property(x => x.Status).HasConversion<int>();
+                b.Property(x => x.SendMode).HasConversion<int>();
                 b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
 
-                b.HasOne(x => x.Customer)
-                 .WithMany(c => c.Notifications)
-                 .HasForeignKey(x => x.CustomerId)
-                 .OnDelete(DeleteBehavior.Cascade);
+                b.HasOne(x => x.Unit)
+                 .WithMany()
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
 
                 b.HasOne(x => x.CreatedByAccount)
                  .WithMany(a => a.CreatedNotifications)
                  .HasForeignKey(x => x.CreatedByAccountId)
                  .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<NotificationRecipient>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                // Không thêm trùng một khách trong một thông báo
+                b.HasIndex(x => new { x.NotificationId, x.CustomerId }).IsUnique();
+
+                b.HasIndex(x => new { x.Status, x.NotificationId });
+                b.HasIndex(x => new { x.CustomerId, x.ReadAt });
+
+                b.Property(x => x.Status).HasConversion<int>();
+
+                b.HasOne(x => x.Notification)
+                 .WithMany(n => n.Recipients)
+                 .HasForeignKey(x => x.NotificationId)
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne(x => x.Customer)
+                 .WithMany(c => c.NotificationRecipients)
+                 .HasForeignKey(x => x.CustomerId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<NotificationAttachment>(b =>
+            {
+                b.HasKey(x => x.Id);
+
+                b.Property(x => x.Data).HasColumnType("bytea");
+                b.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+
+                b.HasIndex(x => x.NotificationId);
+
+                b.HasOne(x => x.Notification)
+                 .WithMany(n => n.Attachments)
+                 .HasForeignKey(x => x.NotificationId)
+                 .OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<TicketNumberingRule>(b =>

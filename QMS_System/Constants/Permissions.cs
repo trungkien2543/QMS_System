@@ -120,6 +120,7 @@ namespace QMS_System.Constants
         {
             [Description("Xem thông báo")] public const string View = "13.1";
             [Description("Gửi thông báo")] public const string Create = "13.2";
+            [Description("Thử lại gửi thông báo")] public const string Retry = "13.3";
         }
 
         [Description("Đánh giá phiếu")] // Module 14
@@ -154,6 +155,8 @@ namespace QMS_System.Constants
             [Description("Mở phiên làm việc")] public const string Open = "17.2";
             [Description("Bật/tắt nhận số")] public const string SetReceiving = "17.3";
         }
+
+
 
         // Tự gom các hằng số string trong nested class, lấy tên từ [Description]
         private static readonly PermissionItem[] _all = typeof(Permissions)
