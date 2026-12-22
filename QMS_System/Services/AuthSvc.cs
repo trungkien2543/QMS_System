@@ -1,15 +1,13 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using QMS_System.Exceptions;
+using QMS_System.Helpers;
 using QMS_System.Models;
 using QMS_System.Services.Interfaces;
 using QMS_System.ViewModels.Auth;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace QMS_System.Services
 {
@@ -57,14 +55,11 @@ namespace QMS_System.Services
 
             // Thuật toán hash cũ hơn bản hiện tại thì hash lại
             if (verify == PasswordVerificationResult.SuccessRehashNeeded)
-            {
                 account.PasswordHash = _passwordHasher.HashPassword(account, model.Password);
-                await _context.SaveChangesAsync();
-            }
 
             // Ghi lại lần đăng nhập gần nhất
             account.LastLoginAt = DateTimeOffset.UtcNow;
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesSafeAsync();
 
             var expiresAt = DateTimeOffset.UtcNow.AddMinutes(_jwtSettings.ExpireMinutes);
 
@@ -88,7 +83,8 @@ namespace QMS_System.Services
             if (string.IsNullOrWhiteSpace(account.Email))
                 throw new BadRequestException("Tài khoản chưa có email để nhận link đổi mật khẩu");
 
-            var token = CreateResetToken(account);
+            var token = JwtHelper.CreateResetToken(
+                _jwtSettings, ResetAudience, account.Id, account.PasswordHash);
             var link = $"{_jwtSettings.ResetPasswordUrl}?token={Uri.EscapeDataString(token)}";
 
             // Gửi mail thất bại không làm hỏng việc
@@ -108,12 +104,12 @@ namespace QMS_System.Services
                 ?? throw new BadRequestException("Link đổi mật khẩu không hợp lệ hoặc đã hết hạn");
 
             // Mật khẩu đã đổi rồi thì dấu vân tay không còn khớp -> link chỉ dùng được 1 lần
-            if (principal.FindFirstValue("fp") != GetPasswordFingerprint(account))
+            if (principal.FindFirstValue("fp") != JwtHelper.GetFingerprint(account.PasswordHash))
                 throw new BadRequestException("Link đổi mật khẩu đã được sử dụng hoặc hết hiệu lực");
 
             account.PasswordHash = _passwordHasher.HashPassword(account, model.NewPassword);
 
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesSafeAsync();
         }
 
         // ================= Helper =================
@@ -124,82 +120,19 @@ namespace QMS_System.Services
             {
                 new(ClaimTypes.NameIdentifier, account.Id.ToString()),
                 new(ClaimTypes.Name, account.UserName),
-                new("unitCode", account.UnitCode)
+                new("unitCode", account.UnitCode),
+                new("userType", "account")
             };
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Key));
-            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-            var token = new JwtSecurityToken(
-                issuer: _jwtSettings.Issuer,
-                audience: _jwtSettings.Audience,
-                claims: claims,
-                notBefore: DateTimeOffset.UtcNow.UtcDateTime,
-                expires: expiresAt.UtcDateTime,
-                signingCredentials: credentials
-            );
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            return JwtHelper.CreateToken(
+                _jwtSettings.Key, _jwtSettings.Issuer, _jwtSettings.Audience, claims, expiresAt);
         }
 
         // Audience riêng để token đổi mật khẩu không dùng được thay token đăng nhập
         private string ResetAudience => _jwtSettings.Audience + ".reset";
 
-        private string CreateResetToken(Account account)
-        {
-            var claims = new List<Claim>
-            {
-                new(JwtRegisteredClaimNames.Sub, account.Id.ToString()),
-                new("fp", GetPasswordFingerprint(account))
-            };
-
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Key));
-
-            var token = new JwtSecurityToken(
-                issuer: _jwtSettings.Issuer,
-                audience: ResetAudience,
-                claims: claims,
-                expires: DateTimeOffset.UtcNow
-                    .AddMinutes(_jwtSettings.ResetTokenMinutes)
-                    .UtcDateTime,
-                signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
-            );
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
-        }
-
         private ClaimsPrincipal ValidateResetToken(string token)
-        {
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Key));
-
-            try
-            {
-                return new JwtSecurityTokenHandler { MapInboundClaims = false }.ValidateToken(
-                    token,
-                    new TokenValidationParameters
-                    {
-                        ValidateIssuer = true,
-                        ValidIssuer = _jwtSettings.Issuer,
-                        ValidateAudience = true,
-                        ValidAudience = ResetAudience,
-                        ValidateLifetime = true,
-                        ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = key,
-                        ClockSkew = TimeSpan.Zero
-                    },
-                    out _);
-            }
-            catch (Exception ex) when (ex is SecurityTokenException or ArgumentException)
-            {
-                throw new BadRequestException("Link đổi mật khẩu không hợp lệ hoặc đã hết hạn");
-            }
-        }
-
-        // Tạo ra một fingerprint chỉ có giá trị sử dụng 1 lần cho duy nhất 1 lần đổi mật khẩu
-        private static string GetPasswordFingerprint(Account account)
-        {
-            var hash = SHA256.HashData(Encoding.UTF8.GetBytes(account.PasswordHash));
-            return Convert.ToHexString(hash)[..16];
-        }
+            => JwtHelper.ValidateToken(token, _jwtSettings.Key, _jwtSettings.Issuer, ResetAudience)
+                ?? throw new BadRequestException("Link đổi mật khẩu không hợp lệ hoặc đã hết hạn");
     }
 }

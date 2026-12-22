@@ -59,16 +59,27 @@ builder.Services.AddScoped<ITicketFeedbackSvc, TicketFeedbackSvc>();
 builder.Services.AddScoped<INewsSvc, NewsSvc>();
 builder.Services.AddScoped<SendMailHepler>();
 builder.Services.AddHostedService<NotificationDispatcher>();
+builder.Services.AddScoped<ICustomerSvc, CustomerSvc>();
 
 builder.Services.AddAuthorization(options =>
 {
+    // [Authorize] không ghi policy: chỉ cho nhân viên
+    options.DefaultPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .RequireClaim("userType", "account")
+        .Build();
+
     // Mỗi quyền trong Permissions là một policy, tên policy chính là mã quyền ("2.1", "2.4"...)
     foreach (var permission in Permissions.All)
     {
         options.AddPolicy(
             permission.Code,
-            p => p.AddRequirements(new PermissionRequirement(permission.Code)));
+            p => p.RequireClaim("userType", "account")
+                  .AddRequirements(new PermissionRequirement(permission.Code)));
     }
+
+    // API dành cho khách hàng
+    options.AddPolicy("Customer", p => p.RequireClaim("userType", "customer"));
 });
 
 // Helper

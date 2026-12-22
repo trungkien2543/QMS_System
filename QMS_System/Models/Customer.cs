@@ -36,8 +36,14 @@ namespace QMS_System.Models
 
         public DateTimeOffset? SignUpAt { get; set; }   // thời gian đăng ký
 
+        // FK tới Unit (Unit có PK là Code)
+        [StringLength(50)]
+        public string? UnitCode { get; set; }
+        public Unit? Unit { get; set; }
+
         // Navigation tập hợp
         public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
+
         public ICollection<NotificationRecipient> NotificationRecipients { get; set; } = new List<NotificationRecipient>();
     }
 }

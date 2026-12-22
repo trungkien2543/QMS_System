@@ -312,6 +312,11 @@ namespace QMS_System.Models
                 b.HasIndex(x => x.Email).IsUnique();
 
                 b.Property(x => x.Status).HasConversion<int>();
+
+                b.HasOne(x => x.Unit)
+                 .WithMany(u => u.Customers)
+                 .HasForeignKey(x => x.UnitCode)
+                 .OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<TicketFeedback>(b =>

@@ -309,6 +309,10 @@ namespace QMS_System.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<string>("UnitCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CCCD")
@@ -316,6 +320,8 @@ namespace QMS_System.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("UnitCode");
 
                     b.ToTable("Customers");
                 });
@@ -1353,6 +1359,16 @@ namespace QMS_System.Migrations
                     b.Navigation("Counter");
                 });
 
+            modelBuilder.Entity("QMS_System.Models.Customer", b =>
+                {
+                    b.HasOne("QMS_System.Models.Unit", "Unit")
+                        .WithMany("Customers")
+                        .HasForeignKey("UnitCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Unit");
+                });
+
             modelBuilder.Entity("QMS_System.Models.Device", b =>
                 {
                     b.HasOne("QMS_System.Models.Unit", "Unit")
@@ -1771,6 +1787,8 @@ namespace QMS_System.Migrations
                     b.Navigation("Accounts");
 
                     b.Navigation("Counters");
+
+                    b.Navigation("Customers");
 
                     b.Navigation("Devices");
 

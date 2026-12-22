@@ -48,6 +48,8 @@ namespace QMS_System.Models
         public ICollection<News> News { get; set; } = new List<News>();
         public ICollection<Counter> Counters { get; set; } = new List<Counter>();
 
+        public ICollection<Customer> Customers { get; set; } = new List<Customer>();
+
         public TicketNumberingRule? NumberingRule { get; set; }
 
 

@@ -8,5 +8,7 @@
         public int ExpireMinutes { get; set; } = 480;
         public int ResetTokenMinutes { get; set; } = 15;
         public string ResetPasswordUrl { get; set; } = default!;
+
+        public string CustomerResetPasswordUrl { get; set; } = default!;
     }
 }
