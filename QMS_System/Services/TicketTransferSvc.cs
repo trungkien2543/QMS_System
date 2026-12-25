@@ -192,7 +192,7 @@ namespace QMS_System.Services
             await _db.SaveChangesSafeAsync();
         }
 
-        // Chốt yêu cầu: tiếp nhận (tay hoặc tự động) thì giao cho quầy nhận, từ chối thì trả về quầy yêu cầu
+        // Tiếp nhận (tay hoặc tự động) thì giao cho quầy nhận, từ chối thì trả về quầy yêu cầu
         private void Resolve(TicketTransfer transfer, TicketTransferStatus status,
     DateTimeOffset now, int? accountId, string? reason = null)
         {

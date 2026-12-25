@@ -51,8 +51,10 @@ namespace QMS_System.Services
         }
 
 
+        // Mở phiên tại quầy: người vào sau thay người vào trước
         public async Task<OpenCounterSessionResponse> OpenAsync(int accountId, string counterCode)
         {
+            // Kiểm tra quầy
             var counter = await _db.Counters
                                 .Include(c => c.Accounts.Where(a => a.Id == accountId))
                                 .FirstOrDefaultAsync(c => c.Code == counterCode)
@@ -64,38 +66,34 @@ namespace QMS_System.Services
             if (counter.Status != CounterStatus.Active)
                 throw new BadRequestException("Quầy đang ngưng hoạt động");
 
-            // Tìm 2 loại session là :
-            // 1. Session đang làm việc ở quầy định vào
-            // 2. Session ở quầy hiện tại mình đang làm việc nếu có
+            // Phiên đang mở của quầy này hoặc của mình
             var openSessions = await _db.CounterSessions
                 .Include(s => s.Account)
                 .Where(s => s.EndedAt == null
                          && (s.CounterCode == counterCode || s.AccountId == accountId))
                 .ToListAsync();
 
-            // Đã đang ở quầy này rồi thì trả lại session hiện tại
+            // Mình đang ở quầy này rồi
             var current = openSessions.FirstOrDefault(
                 s => s.AccountId == accountId && s.CounterCode == counterCode);
 
             if (current != null)
                 return _mapper.Map<OpenCounterSessionResponse>(current);
 
-            // Lấy mốc để dùng cho việc mở session mới và đóng session cũ
             var now = DateTimeOffset.UtcNow;
 
-            // Tìm ng đang ngồi tại quầy nếu có
+            // Người đang ngồi quầy này
             var replacedStaffName = openSessions
                 .FirstOrDefault(s => s.CounterCode == counterCode)?.Account.FullName;
 
-            // Quầy cũ của chính account (khi đổi quầy), tối đa 1 quầy
+            // Quầy cũ của mình
             var oldCounterCode = openSessions
                                 .FirstOrDefault(s => s.AccountId == accountId && s.CounterCode != counterCode)
                                 ?.CounterCode;
 
-            // Mở một transaction trong database
             await using var tx = await _db.Database.BeginTransactionAsync();
 
-            // Bước 1: kết thúc session cũ trước để không vướng unique index
+            // Đóng phiên cũ
             foreach (var s in openSessions)
                 s.EndedAt = now;
 
@@ -107,7 +105,7 @@ namespace QMS_System.Services
 
             await _db.SaveChangesSafeAsync();
 
-            // Bước 2: mở session mới
+            // Mở phiên mới
             var session = new CounterSession
             {
                 AccountId = accountId,
@@ -116,8 +114,7 @@ namespace QMS_System.Services
             };
             _db.CounterSessions.Add(session);
 
-            // Quầy trống: người vào chưa bấm mở quầy nên để Closed
-            // Quầy đã có người: người vào sau tiếp quản, giữ nguyên trạng thái
+            // Quầy trống thì chờ bấm mở quầy
             if (replacedStaffName == null)
                 counter.OperatingStatus = CounterOperatingStatus.Closed;
 

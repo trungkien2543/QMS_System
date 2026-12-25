@@ -350,7 +350,7 @@ namespace QMS_System.Services
                 .AsNoTracking()
                 .Where(h => counterCodes.Contains(h.CounterCode))
                 .GroupBy(h => h.CounterCode)
-                .Select(g => new { CounterCode = g.Key, LastId = g.Max(h => h.Id) })
+                .Select(g => new { CounterCode = g.Key, LastId = g.Max(h => h.Id) }) // Chỉ  lấy những lần xử lý mới nhất của quầy dựa vào id của ticket handling
                 .ToDictionaryAsync(x => x.CounterCode, x => x.LastId);
 
             // Bước 3: tính điểm từng quầy rồi chọn theo thứ tự ưu tiên

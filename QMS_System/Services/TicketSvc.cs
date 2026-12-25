@@ -46,8 +46,7 @@ namespace QMS_System.Services
 
         // ===== Danh sách =====
 
-        public async Task<PagedResponse<TicketResponse>> GetListAsync(
-     PagingRequest paging, TicketFilter filter, string unitCode)
+        public async Task<PagedResponse<TicketResponse>> GetListAsync(PagingRequest paging, TicketFilter filter, string unitCode)
         {
             var query = BuildQuery(filter, unitCode);
 
@@ -77,7 +76,7 @@ namespace QMS_System.Services
             };
         }
 
-
+        // Hàm dể lấy dữ liệu cho việc vẽ biểu đồ trên dashboard
         public async Task<List<TicketDistributionResponse>> GetTicketDistribution(
             string unitCode, TicketDistributionType groupBy)
         {
